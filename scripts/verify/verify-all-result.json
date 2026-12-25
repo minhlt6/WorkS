@@ -1,0 +1,342 @@
+{
+  "timestamp": "2026-12-25T15:14:05.236Z",
+  "apiUrl": "http://localhost:4000/api/v1",
+  "webUrl": "http://localhost:3000",
+  "mobileUrl": "http://localhost:8081",
+  "summary": {
+    "total": 47,
+    "passed": 47,
+    "failed": 0
+  },
+  "results": [
+    {
+      "group": "RBAC",
+      "name": "Seeded SEAFARER login (seafarer@crewlink.vn)",
+      "ok": true,
+      "durationMs": 158.54,
+      "detail": "role=SEAFARER"
+    },
+    {
+      "group": "RBAC",
+      "name": "Seeded EMPLOYER login (crewing@donghaishipping.vn)",
+      "ok": true,
+      "durationMs": 83.24,
+      "detail": "role=EMPLOYER"
+    },
+    {
+      "group": "RBAC",
+      "name": "Seeded ADMIN login (admin@crewlink.vn)",
+      "ok": true,
+      "durationMs": 95.06,
+      "detail": "role=ADMIN"
+    },
+    {
+      "group": "RBAC",
+      "name": "POST /auth/refresh rotates token & invalidates old token",
+      "ok": true,
+      "durationMs": 116.41,
+      "detail": "rotated + old token rejected (401)"
+    },
+    {
+      "group": "RBAC",
+      "name": "POST /auth/register rejects ADMIN role",
+      "ok": true,
+      "durationMs": 15.43,
+      "detail": "status=400"
+    },
+    {
+      "group": "RBAC",
+      "name": "Register secondary SEAFARER & EMPLOYER for cross-tenant checks",
+      "ok": true,
+      "durationMs": 218.18,
+      "detail": "secondary tenants created"
+    },
+    {
+      "group": "RBAC",
+      "name": "Guest GET /jobs -> 200",
+      "ok": true,
+      "durationMs": 58.82,
+      "detail": "count=16"
+    },
+    {
+      "group": "RBAC",
+      "name": "Guest GET /jobs/:id (active) -> 200",
+      "ok": true,
+      "durationMs": 18.28,
+      "detail": "id=62763990-7b48-4baf-a5b5-b1580a1246c0"
+    },
+    {
+      "group": "RBAC",
+      "name": "GET /profile-templates -> 404 (removed per R3)",
+      "ok": true,
+      "durationMs": 35.03,
+      "detail": "404 confirmed"
+    },
+    {
+      "group": "RBAC",
+      "name": "EMPLOYER GET /employer/fleet & POST /employer/fleet -> 200/201",
+      "ok": true,
+      "durationMs": 40.74,
+      "detail": "companyId=2428d7b8-077f-42e7-8cb2-f9374c604ef8"
+    },
+    {
+      "group": "RBAC",
+      "name": "EMPLOYER POST /jobs persists & appears in GET /jobs",
+      "ok": true,
+      "durationMs": 104.15,
+      "detail": "jobId=e59e6d1f-9047-4b99-b629-e5d3152c37b9"
+    },
+    {
+      "group": "RBAC",
+      "name": "Guest GET /jobs/:id (PAUSED/non-active) -> 404",
+      "ok": true,
+      "durationMs": 76.88,
+      "detail": "paused=404, missing=404"
+    },
+    {
+      "group": "RBAC",
+      "name": "Unauthenticated Guest -> 401 on all 19 protected endpoints + invalid JWT",
+      "ok": true,
+      "durationMs": 265.39,
+      "detail": "20 checks = 401"
+    },
+    {
+      "group": "RBAC",
+      "name": "SEAFARER PUT /seafarer/profile persists & ignores ?email spoofing",
+      "ok": true,
+      "durationMs": 104.22,
+      "detail": "persisted & restored"
+    },
+    {
+      "group": "RBAC",
+      "name": "SEAFARER /seafarer/cvs CRUD & cross-user ownership (403)",
+      "ok": true,
+      "durationMs": 131.64,
+      "detail": "cvId=cv-verify-1798211600922298 CRUD + cross-user 403"
+    },
+    {
+      "group": "RBAC",
+      "name": "SEAFARER apply + GET /applications omits snapshot + GET /applications/:id includes snapshot",
+      "ok": true,
+      "durationMs": 206.32,
+      "detail": "app1Id=76fae071-32ca-4318-bb5a-149ff6cc6b2f"
+    },
+    {
+      "group": "RBAC",
+      "name": "SEAFARER POST /talents -> 201/200",
+      "ok": true,
+      "durationMs": 27.32,
+      "detail": "status=201"
+    },
+    {
+      "group": "RBAC",
+      "name": "SEAFARER forbidden endpoints -> 403",
+      "ok": true,
+      "durationMs": 108.88,
+      "detail": "8 checks = 403"
+    },
+    {
+      "group": "RBAC",
+      "name": "EMPLOYER company applications, lazy CV detail, stage PATCH & GET /talents -> 200",
+      "ok": true,
+      "durationMs": 173.7,
+      "detail": "applications + lazy CV + stage + talents = 200"
+    },
+    {
+      "group": "RBAC",
+      "name": "EMPLOYER forbidden endpoints & cross-company tenant checks -> 403",
+      "ok": true,
+      "durationMs": 224.29,
+      "detail": "all role & cross-company checks = 403"
+    },
+    {
+      "group": "RBAC",
+      "name": "ADMIN /admin/overview, /admin/companies/:id/verify, /admin/jobs/:id/status, /talents -> 200",
+      "ok": true,
+      "durationMs": 156.59,
+      "detail": "all admin allowed endpoints = 200"
+    },
+    {
+      "group": "RBAC",
+      "name": "ADMIN forbidden seafarer & employer endpoints -> 403",
+      "ok": true,
+      "durationMs": 179.36,
+      "detail": "13 checks = 403"
+    },
+    {
+      "group": "UI_MOBILE",
+      "name": "Guest / shows only Tìm việc & Đăng nhập, hides match/save/Zalo/sample prompts",
+      "ok": true,
+      "durationMs": 13711.14,
+      "detail": "guest header & board clean"
+    },
+    {
+      "group": "UI_MOBILE",
+      "name": "Guest /jobs/e59e6d1f-9047-4b99-b629-e5d3152c37b9 hides match/save/Zalo & Apply redirects to /login",
+      "ok": true,
+      "durationMs": 1257,
+      "detail": "guest job detail clean + apply->/login"
+    },
+    {
+      "group": "UI_MOBILE",
+      "name": "Guest protected routes redirect to /login",
+      "ok": true,
+      "durationMs": 3350.72,
+      "detail": "6 routes redirected to /login"
+    },
+    {
+      "group": "UI_MOBILE",
+      "name": "SEAFARER login -> /vault, cross-role blocked, reload persists, logout wipes cache",
+      "ok": true,
+      "durationMs": 6285.08,
+      "detail": "seafarer isolation + reload + wipe verified"
+    },
+    {
+      "group": "UI_MOBILE",
+      "name": "EMPLOYER login -> /dashboard, cross-role blocked, ATS lazy CV modal works",
+      "ok": true,
+      "durationMs": 5230.68,
+      "detail": "employer isolation + lazy CV (1 call)"
+    },
+    {
+      "group": "UI_MOBILE",
+      "name": "ADMIN login -> /quick-review, cross-role blocked, logout",
+      "ok": true,
+      "durationMs": 4239.26,
+      "detail": "admin mobile isolation verified"
+    },
+    {
+      "group": "UI_WEB_ADMIN",
+      "name": "Unauthenticated / redirects to /login with zero dashboard DOM flash",
+      "ok": true,
+      "durationMs": 577.64,
+      "detail": "redirected to /login, zero flash"
+    },
+    {
+      "group": "UI_WEB_ADMIN",
+      "name": "/login has no quick-login/prefills and rejects SEAFARER & EMPLOYER",
+      "ok": true,
+      "durationMs": 1100.61,
+      "detail": "SEAFARER & EMPLOYER rejected on /login"
+    },
+    {
+      "group": "UI_WEB_ADMIN",
+      "name": "ADMIN logs in -> / and reload persists",
+      "ok": true,
+      "durationMs": 1356.98,
+      "detail": "ADMIN dashboard rendered & persisted across reload"
+    },
+    {
+      "group": "UI_WEB_ADMIN",
+      "name": "KYC verify toggle updates state with 0 /admin/overview refetches",
+      "ok": true,
+      "durationMs": 1207.91,
+      "detail": "verifyPatches>=1, overviewRefetches=0"
+    },
+    {
+      "group": "UI_WEB_ADMIN",
+      "name": "Job status toggle updates state with 0 /admin/overview refetches",
+      "ok": true,
+      "durationMs": 1105.88,
+      "detail": "statusPatches>=1, overviewRefetches=0"
+    },
+    {
+      "group": "UI_WEB_ADMIN",
+      "name": "Catalog filter narrows rank table cleanly",
+      "ok": true,
+      "durationMs": 408.71,
+      "detail": "rows 20 -> 3"
+    },
+    {
+      "group": "UI_WEB_ADMIN",
+      "name": "Logout clears session & redirects to /login",
+      "ok": true,
+      "durationMs": 124.27,
+      "detail": "session cleared & redirected to /login"
+    },
+    {
+      "group": "R3_AUDIT",
+      "name": "Zero occurrences of Hardcoded email 'haidang.seafarer@crewlink.vn'",
+      "ok": true,
+      "durationMs": 38.98,
+      "detail": "183 files clean"
+    },
+    {
+      "group": "R3_AUDIT",
+      "name": "Zero occurrences of Hardcoded demo name 'Nguyễn Hải Đăng'",
+      "ok": true,
+      "durationMs": 33.02,
+      "detail": "183 files clean"
+    },
+    {
+      "group": "R3_AUDIT",
+      "name": "Zero occurrences of Hardcoded demo seaman book 'VN-HP-2024889'",
+      "ok": true,
+      "durationMs": 32.66,
+      "detail": "183 files clean"
+    },
+    {
+      "group": "R3_AUDIT",
+      "name": "Zero occurrences of Hardcoded demo phone '0912686899'",
+      "ok": true,
+      "durationMs": 31.96,
+      "detail": "183 files clean"
+    },
+    {
+      "group": "R3_AUDIT",
+      "name": "Zero occurrences of DEFAULT_DEMO_CERTS auto-seeding",
+      "ok": true,
+      "durationMs": 29.52,
+      "detail": "183 files clean"
+    },
+    {
+      "group": "R3_AUDIT",
+      "name": "Zero occurrences of SAMPLE_RAW_CV_SNIPPETS sample switcher",
+      "ok": true,
+      "durationMs": 34.15,
+      "detail": "183 files clean"
+    },
+    {
+      "group": "R3_AUDIT",
+      "name": "Zero occurrences of CV_GALLERY_PRESETS sample switcher",
+      "ok": true,
+      "durationMs": 37.09,
+      "detail": "183 files clean"
+    },
+    {
+      "group": "R3_AUDIT",
+      "name": "Zero occurrences of applyProfileTemplate one-click injector",
+      "ok": true,
+      "durationMs": 27.67,
+      "detail": "183 files clean"
+    },
+    {
+      "group": "R3_AUDIT",
+      "name": "Zero occurrences of listProfileTemplates / profile-templates endpoint",
+      "ok": true,
+      "durationMs": 31.19,
+      "detail": "183 files clean"
+    },
+    {
+      "group": "R3_AUDIT",
+      "name": "Zero occurrences of DEFAULT_SEA_SERVICES / INITIAL_DEFAULT_CV / DEFAULT_RECENT_SEARCHES",
+      "ok": true,
+      "durationMs": 36.08,
+      "detail": "183 files clean"
+    },
+    {
+      "group": "R3_AUDIT",
+      "name": "Zero occurrences of handleApplyMatchingTemplate / quickTemplatePrompt",
+      "ok": true,
+      "durationMs": 33.62,
+      "detail": "183 files clean"
+    },
+    {
+      "group": "R3_AUDIT",
+      "name": "Zero occurrences of Quick-login / demo-login / auth bypass identifiers",
+      "ok": true,
+      "durationMs": 31.48,
+      "detail": "183 files clean"
+    }
+  ]
+}

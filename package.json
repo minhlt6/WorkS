@@ -1,0 +1,40 @@
+{
+  "name": "crewlink-vn-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nền tảng tuyển dụng và kết nối việc làm Hàng hải CrewLink VN (Mobile Expo + NestJS API + Next.js Web Admin)",
+  "packageManager": "pnpm@11.23.0",
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "dev:api": "pnpm --filter @crewlink/api dev",
+    "dev:web": "pnpm --filter @crewlink/web-admin dev",
+    "dev:mobile": "pnpm --filter @crewlink/mobile start",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "db:generate": "pnpm --filter @crewlink/api db:generate",
+    "db:migrate": "pnpm --filter @crewlink/api db:migrate",
+    "db:push": "pnpm --filter @crewlink/api db:push",
+    "db:seed": "pnpm --filter @crewlink/api db:seed",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "ops:backup": "powershell -ExecutionPolicy Bypass -File scripts/ops/backup.ps1",
+    "ops:restore": "powershell -ExecutionPolicy Bypass -File scripts/ops/restore.ps1",
+    "verify:benchmark": "tsx scripts/verify/benchmark.ts",
+    "verify:all": "tsx scripts/verify/verify-all.ts"
+  },
+  "pnpm": {
+    "ignoredBuiltDependencies": [
+      "canvas"
+    ]
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^15.15.0",
+    "playwright-core": "^1.66.1",
+    "turbo": "^2.4.4",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}

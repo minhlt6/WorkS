@@ -1,0 +1,104 @@
+import type { ReactNode } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useI18n } from '../store/language.store';
+import { IconButton, Row, T } from './primitives';
+import { bp, color, elevation, radius, space } from './theme';
+
+/** Hộp thoại dùng chung: giữa màn hình trên máy tính, tấm trượt sát đáy trên điện thoại. */
+export function Dialog({
+  visible,
+  title,
+  sub,
+  onClose,
+  children,
+  toolbar,
+  footer,
+  width = 640,
+  padded = true,
+}: {
+  visible: boolean;
+  title: string;
+  sub?: string;
+  onClose: () => void;
+  children: ReactNode;
+  toolbar?: ReactNode;
+  footer?: ReactNode;
+  width?: number;
+  padded?: boolean;
+}) {
+  const win = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const { dict } = useI18n();
+  const sheet = win.width < bp.tablet;
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={[styles.root, sheet ? { justifyContent: 'flex-end' } : { padding: space.xl }]}>
+        <Pressable
+          accessibilityLabel={dict.header.close}
+          tabIndex={-1}
+          onPress={onClose}
+          style={[StyleSheet.absoluteFill, styles.scrim]}
+        />
+        <View
+          role="dialog"
+          aria-modal
+          aria-label={title}
+          style={[
+            styles.panel,
+            elevation,
+            sheet
+              ? {
+                  width: '100%',
+                  maxHeight: win.height * 0.92,
+                  borderBottomLeftRadius: 0,
+                  borderBottomRightRadius: 0,
+                  paddingBottom: insets.bottom,
+                }
+              : { width: '100%', maxWidth: width, maxHeight: win.height - 48 },
+          ]}
+        >
+          <Row style={styles.head} gap={space.md}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T variant="h2">{title}</T>
+              {sub ? (
+                <T variant="small" tone="inkMuted">
+                  {sub}
+                </T>
+              ) : null}
+            </View>
+            <IconButton icon="x" label={dict.header.close} onPress={onClose} />
+          </Row>
+          {toolbar ? <View style={styles.toolbar}>{toolbar}</View> : null}
+          <ScrollView
+            style={{ flexShrink: 1 }}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={padded ? { padding: space.xl, gap: space.xl } : undefined}
+          >
+            {children}
+          </ScrollView>
+          {footer ? <View style={styles.foot}>{footer}</View> : null}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  scrim: { backgroundColor: 'rgba(15,31,46,0.5)' },
+  panel: { backgroundColor: color.surface, borderRadius: radius.lg, overflow: 'hidden' },
+  head: { paddingHorizontal: space.xl, paddingVertical: space.lg, borderBottomWidth: 1, borderBottomColor: color.line },
+  toolbar: { paddingHorizontal: space.xl, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: color.line },
+  foot: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: space.sm,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.md,
+    borderTopWidth: 1,
+    borderTopColor: color.line,
+  },
+});

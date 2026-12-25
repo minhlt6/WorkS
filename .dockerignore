@@ -1,0 +1,29 @@
+# Dependencies & Build Outputs
+node_modules
+**/node_modules
+dist
+**/dist
+.next
+**/.next
+.turbo
+**/.turbo
+.expo
+**/.expo
+
+# Local Databases, Logs & Secrets
+.pgdata
+**/.pgdata
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.env
+.env.local
+.env.*.local
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode
+.idea
+.git
+.gitignore

@@ -1,0 +1,1524 @@
+{
+  "label": "before",
+  "timestamp": "2026-12-22T19:32:58.746Z",
+  "environment": {
+    "node": "v24.19.0",
+    "platform": "win32",
+    "apiUrl": "http://localhost:4000/api/v1",
+    "webUrl": "http://localhost:3000",
+    "mobileUrl": "http://localhost:8081",
+    "browserExecutable": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+  },
+  "apiReadSearch": [
+    {
+      "name": "system_health_localhost",
+      "method": "GET",
+      "url": "http://localhost:4000/api/v1/system/health",
+      "cold": {
+        "iteration": "cold",
+        "durationMs": 12.52,
+        "status": 200,
+        "ok": true
+      },
+      "warmup": {
+        "iteration": "warmup",
+        "durationMs": 10.32,
+        "status": 200,
+        "ok": true
+      },
+      "warm": {
+        "count": 10,
+        "okCount": 10,
+        "errorCount": 0,
+        "statuses": {
+          "200": 10
+        },
+        "minMs": 9.27,
+        "p50Ms": 10.35,
+        "p95Ms": 13.29,
+        "meanMs": 10.85,
+        "maxMs": 13.29
+      },
+      "samples": [
+        {
+          "iteration": "cold",
+          "durationMs": 12.52,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warmup",
+          "durationMs": 10.32,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-1",
+          "durationMs": 10.52,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-2",
+          "durationMs": 10.46,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-3",
+          "durationMs": 13.29,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-4",
+          "durationMs": 9.27,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-5",
+          "durationMs": 13,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-6",
+          "durationMs": 10.05,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-7",
+          "durationMs": 11.02,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-8",
+          "durationMs": 10.22,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-9",
+          "durationMs": 10.35,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-10",
+          "durationMs": 10.32,
+          "status": 200,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "system_health_127_0_0_1",
+      "method": "GET",
+      "url": "http://127.0.0.1:4000/api/v1/system/health",
+      "cold": {
+        "iteration": "cold",
+        "durationMs": 9.4,
+        "status": 200,
+        "ok": true
+      },
+      "warmup": {
+        "iteration": "warmup",
+        "durationMs": 6.56,
+        "status": 200,
+        "ok": true
+      },
+      "warm": {
+        "count": 10,
+        "okCount": 10,
+        "errorCount": 0,
+        "statuses": {
+          "200": 10
+        },
+        "minMs": 3.78,
+        "p50Ms": 11.54,
+        "p95Ms": 17.94,
+        "meanMs": 11.43,
+        "maxMs": 17.94
+      },
+      "samples": [
+        {
+          "iteration": "cold",
+          "durationMs": 9.4,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warmup",
+          "durationMs": 6.56,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-1",
+          "durationMs": 17.94,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-2",
+          "durationMs": 6.27,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-3",
+          "durationMs": 8.62,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-4",
+          "durationMs": 15.32,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-5",
+          "durationMs": 15.16,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-6",
+          "durationMs": 3.78,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-7",
+          "durationMs": 11.54,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-8",
+          "durationMs": 15.98,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-9",
+          "durationMs": 15.63,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-10",
+          "durationMs": 4.07,
+          "status": 200,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "jobs_list_all",
+      "method": "GET",
+      "url": "http://localhost:4000/api/v1/jobs",
+      "cold": {
+        "iteration": "cold",
+        "durationMs": 11.88,
+        "status": 200,
+        "ok": true
+      },
+      "warmup": {
+        "iteration": "warmup",
+        "durationMs": 11.41,
+        "status": 200,
+        "ok": true
+      },
+      "warm": {
+        "count": 10,
+        "okCount": 10,
+        "errorCount": 0,
+        "statuses": {
+          "200": 10
+        },
+        "minMs": 4.54,
+        "p50Ms": 8.12,
+        "p95Ms": 18.12,
+        "meanMs": 10.49,
+        "maxMs": 18.12
+      },
+      "samples": [
+        {
+          "iteration": "cold",
+          "durationMs": 11.88,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warmup",
+          "durationMs": 11.41,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-1",
+          "durationMs": 18.12,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-2",
+          "durationMs": 15.57,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-3",
+          "durationMs": 12.4,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-4",
+          "durationMs": 8,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-5",
+          "durationMs": 4.55,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-6",
+          "durationMs": 16.77,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-7",
+          "durationMs": 6.68,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-8",
+          "durationMs": 8.12,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-9",
+          "durationMs": 4.54,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-10",
+          "durationMs": 10.18,
+          "status": 200,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "jobs_search_filtered",
+      "method": "GET",
+      "url": "http://localhost:4000/api/v1/jobs?q=Tanker&department=ENGINE&sortBy=salary_desc",
+      "cold": {
+        "iteration": "cold",
+        "durationMs": 16.81,
+        "status": 200,
+        "ok": true
+      },
+      "warmup": {
+        "iteration": "warmup",
+        "durationMs": 13.59,
+        "status": 200,
+        "ok": true
+      },
+      "warm": {
+        "count": 10,
+        "okCount": 10,
+        "errorCount": 0,
+        "statuses": {
+          "200": 10
+        },
+        "minMs": 4.86,
+        "p50Ms": 6.8,
+        "p95Ms": 19.29,
+        "meanMs": 10.7,
+        "maxMs": 19.29
+      },
+      "samples": [
+        {
+          "iteration": "cold",
+          "durationMs": 16.81,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warmup",
+          "durationMs": 13.59,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-1",
+          "durationMs": 6.71,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-2",
+          "durationMs": 5.24,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-3",
+          "durationMs": 6.42,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-4",
+          "durationMs": 10.69,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-5",
+          "durationMs": 6.8,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-6",
+          "durationMs": 4.86,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-7",
+          "durationMs": 19.29,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-8",
+          "durationMs": 16.3,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-9",
+          "durationMs": 14.74,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-10",
+          "durationMs": 15.96,
+          "status": 200,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "master_data_catalog",
+      "method": "GET",
+      "url": "http://localhost:4000/api/v1/master-data/catalog",
+      "cold": {
+        "iteration": "cold",
+        "durationMs": 24.82,
+        "status": 200,
+        "ok": true
+      },
+      "warmup": {
+        "iteration": "warmup",
+        "durationMs": 1738,
+        "status": 200,
+        "ok": true
+      },
+      "warm": {
+        "count": 10,
+        "okCount": 10,
+        "errorCount": 0,
+        "statuses": {
+          "200": 10
+        },
+        "minMs": 18.2,
+        "p50Ms": 5672.74,
+        "p95Ms": 10954.28,
+        "meanMs": 5977.2,
+        "maxMs": 10954.28
+      },
+      "samples": [
+        {
+          "iteration": "cold",
+          "durationMs": 24.82,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warmup",
+          "durationMs": 1738,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-1",
+          "durationMs": 10516.86,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-2",
+          "durationMs": 3088.69,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-3",
+          "durationMs": 8884.37,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-4",
+          "durationMs": 1744.93,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-5",
+          "durationMs": 6429.79,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-6",
+          "durationMs": 8685.52,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-7",
+          "durationMs": 5672.74,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-8",
+          "durationMs": 10954.28,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-9",
+          "durationMs": 18.2,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-10",
+          "durationMs": 3776.64,
+          "status": 200,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "admin_overview",
+      "method": "GET",
+      "url": "http://localhost:4000/api/v1/admin/overview",
+      "cold": {
+        "iteration": "cold",
+        "durationMs": 12.45,
+        "status": 200,
+        "ok": true
+      },
+      "warmup": {
+        "iteration": "warmup",
+        "durationMs": 9.82,
+        "status": 200,
+        "ok": true
+      },
+      "warm": {
+        "count": 10,
+        "okCount": 10,
+        "errorCount": 0,
+        "statuses": {
+          "200": 10
+        },
+        "minMs": 5.57,
+        "p50Ms": 8.03,
+        "p95Ms": 21.34,
+        "meanMs": 10.57,
+        "maxMs": 21.34
+      },
+      "samples": [
+        {
+          "iteration": "cold",
+          "durationMs": 12.45,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warmup",
+          "durationMs": 9.82,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-1",
+          "durationMs": 14.01,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-2",
+          "durationMs": 10.66,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-3",
+          "durationMs": 5.79,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-4",
+          "durationMs": 10.58,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-5",
+          "durationMs": 16.33,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-6",
+          "durationMs": 7.29,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-7",
+          "durationMs": 21.34,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-8",
+          "durationMs": 8.03,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-9",
+          "durationMs": 6.14,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-10",
+          "durationMs": 5.57,
+          "status": 200,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "apiAuthAndMutations": [
+    {
+      "name": "auth_login_admin",
+      "method": "POST",
+      "url": "http://localhost:4000/api/v1/auth/login",
+      "cold": {
+        "iteration": "cold",
+        "durationMs": 184.28,
+        "status": 500,
+        "ok": false,
+        "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+      },
+      "warmup": {
+        "iteration": "warmup",
+        "durationMs": 35.07,
+        "status": 500,
+        "ok": false,
+        "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+      },
+      "warm": {
+        "count": 10,
+        "okCount": 0,
+        "errorCount": 10,
+        "statuses": {
+          "500": 9,
+          "ERR": 1
+        },
+        "minMs": 20.52,
+        "p50Ms": 33.01,
+        "p95Ms": 15014.46,
+        "meanMs": 1532.54,
+        "maxMs": 15014.46
+      },
+      "samples": [
+        {
+          "iteration": "cold",
+          "durationMs": 184.28,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warmup",
+          "durationMs": 35.07,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-1",
+          "durationMs": 38.61,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-2",
+          "durationMs": 33.01,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-3",
+          "durationMs": 47.74,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-4",
+          "durationMs": 26.77,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-5",
+          "durationMs": 46.8,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-6",
+          "durationMs": 20.52,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-7",
+          "durationMs": 42.39,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-8",
+          "durationMs": 31.79,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-9",
+          "durationMs": 15014.46,
+          "status": null,
+          "ok": false,
+          "error": "This operation was aborted"
+        },
+        {
+          "iteration": "warm-10",
+          "durationMs": 23.29,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        }
+      ]
+    },
+    {
+      "name": "auth_login_seafarer",
+      "method": "POST",
+      "url": "http://localhost:4000/api/v1/auth/login",
+      "cold": {
+        "iteration": "cold",
+        "durationMs": 19.72,
+        "status": 500,
+        "ok": false,
+        "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+      },
+      "warmup": {
+        "iteration": "warmup",
+        "durationMs": 16.96,
+        "status": 500,
+        "ok": false,
+        "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+      },
+      "warm": {
+        "count": 10,
+        "okCount": 0,
+        "errorCount": 10,
+        "statuses": {
+          "500": 9,
+          "ERR": 1
+        },
+        "minMs": 21.08,
+        "p50Ms": 35.07,
+        "p95Ms": 15009.8,
+        "meanMs": 1880.88,
+        "maxMs": 15009.8
+      },
+      "samples": [
+        {
+          "iteration": "cold",
+          "durationMs": 19.72,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warmup",
+          "durationMs": 16.96,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-1",
+          "durationMs": 996.71,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-2",
+          "durationMs": 32.29,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-3",
+          "durationMs": 45.78,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-4",
+          "durationMs": 29.05,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-5",
+          "durationMs": 33.34,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-6",
+          "durationMs": 21.08,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-7",
+          "durationMs": 15009.8,
+          "status": null,
+          "ok": false,
+          "error": "This operation was aborted"
+        },
+        {
+          "iteration": "warm-8",
+          "durationMs": 35.07,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-9",
+          "durationMs": 865.71,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        },
+        {
+          "iteration": "warm-10",
+          "durationMs": 1739.95,
+          "status": 500,
+          "ok": false,
+          "error": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+        }
+      ]
+    },
+    {
+      "name": "auth_refresh_unavail_probe",
+      "method": "POST",
+      "url": "http://localhost:4000/api/v1/auth/refresh",
+      "cold": {
+        "iteration": "cold",
+        "durationMs": 14.24,
+        "status": 401,
+        "ok": false,
+        "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      "warmup": {
+        "iteration": "warmup",
+        "durationMs": 19.89,
+        "status": 401,
+        "ok": false,
+        "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      "warm": {
+        "count": 10,
+        "okCount": 0,
+        "errorCount": 10,
+        "statuses": {
+          "401": 10
+        },
+        "minMs": 11.31,
+        "p50Ms": 13.23,
+        "p95Ms": 17.45,
+        "meanMs": 13.68,
+        "maxMs": 17.45
+      },
+      "samples": [
+        {
+          "iteration": "cold",
+          "durationMs": 14.24,
+          "status": 401,
+          "ok": false,
+          "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+        },
+        {
+          "iteration": "warmup",
+          "durationMs": 19.89,
+          "status": 401,
+          "ok": false,
+          "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+        },
+        {
+          "iteration": "warm-1",
+          "durationMs": 15.56,
+          "status": 401,
+          "ok": false,
+          "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+        },
+        {
+          "iteration": "warm-2",
+          "durationMs": 12.34,
+          "status": 401,
+          "ok": false,
+          "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+        },
+        {
+          "iteration": "warm-3",
+          "durationMs": 14.08,
+          "status": 401,
+          "ok": false,
+          "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+        },
+        {
+          "iteration": "warm-4",
+          "durationMs": 17.45,
+          "status": 401,
+          "ok": false,
+          "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+        },
+        {
+          "iteration": "warm-5",
+          "durationMs": 12.61,
+          "status": 401,
+          "ok": false,
+          "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+        },
+        {
+          "iteration": "warm-6",
+          "durationMs": 14.14,
+          "status": 401,
+          "ok": false,
+          "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+        },
+        {
+          "iteration": "warm-7",
+          "durationMs": 13.72,
+          "status": 401,
+          "ok": false,
+          "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+        },
+        {
+          "iteration": "warm-8",
+          "durationMs": 11.31,
+          "status": 401,
+          "ok": false,
+          "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+        },
+        {
+          "iteration": "warm-9",
+          "durationMs": 12.37,
+          "status": 401,
+          "ok": false,
+          "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+        },
+        {
+          "iteration": "warm-10",
+          "durationMs": 13.23,
+          "status": 401,
+          "ok": false,
+          "error": "{\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+        }
+      ]
+    },
+    {
+      "name": "seafarer_profile_update",
+      "method": "PUT",
+      "url": "http://localhost:4000/api/v1/seafarer/profile",
+      "cold": {
+        "iteration": "cold",
+        "durationMs": 19.13,
+        "status": 200,
+        "ok": true
+      },
+      "warmup": {
+        "iteration": "warmup",
+        "durationMs": 6.3,
+        "status": 200,
+        "ok": true
+      },
+      "warm": {
+        "count": 10,
+        "okCount": 10,
+        "errorCount": 0,
+        "statuses": {
+          "200": 10
+        },
+        "minMs": 6.48,
+        "p50Ms": 7.89,
+        "p95Ms": 17.78,
+        "meanMs": 9.82,
+        "maxMs": 17.78
+      },
+      "samples": [
+        {
+          "iteration": "cold",
+          "durationMs": 19.13,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warmup",
+          "durationMs": 6.3,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-1",
+          "durationMs": 6.74,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-2",
+          "durationMs": 6.53,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-3",
+          "durationMs": 7.16,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-4",
+          "durationMs": 17.78,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-5",
+          "durationMs": 6.48,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-6",
+          "durationMs": 8.2,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-7",
+          "durationMs": 7.89,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-8",
+          "durationMs": 9.88,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-9",
+          "durationMs": 14.91,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-10",
+          "durationMs": 12.62,
+          "status": 200,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "job_apply",
+      "method": "POST",
+      "url": "http://localhost:4000/api/v1/jobs/job-co-bulk-38k/apply",
+      "cold": {
+        "iteration": "cold",
+        "durationMs": 13.88,
+        "status": 201,
+        "ok": true
+      },
+      "warmup": {
+        "iteration": "warmup",
+        "durationMs": 15,
+        "status": 201,
+        "ok": true
+      },
+      "warm": {
+        "count": 10,
+        "okCount": 10,
+        "errorCount": 0,
+        "statuses": {
+          "201": 10
+        },
+        "minMs": 6.41,
+        "p50Ms": 14.14,
+        "p95Ms": 18.12,
+        "meanMs": 12.42,
+        "maxMs": 18.12
+      },
+      "samples": [
+        {
+          "iteration": "cold",
+          "durationMs": 13.88,
+          "status": 201,
+          "ok": true
+        },
+        {
+          "iteration": "warmup",
+          "durationMs": 15,
+          "status": 201,
+          "ok": true
+        },
+        {
+          "iteration": "warm-1",
+          "durationMs": 7.22,
+          "status": 201,
+          "ok": true
+        },
+        {
+          "iteration": "warm-2",
+          "durationMs": 6.41,
+          "status": 201,
+          "ok": true
+        },
+        {
+          "iteration": "warm-3",
+          "durationMs": 16.9,
+          "status": 201,
+          "ok": true
+        },
+        {
+          "iteration": "warm-4",
+          "durationMs": 16.11,
+          "status": 201,
+          "ok": true
+        },
+        {
+          "iteration": "warm-5",
+          "durationMs": 15.64,
+          "status": 201,
+          "ok": true
+        },
+        {
+          "iteration": "warm-6",
+          "durationMs": 14.38,
+          "status": 201,
+          "ok": true
+        },
+        {
+          "iteration": "warm-7",
+          "durationMs": 7.38,
+          "status": 201,
+          "ok": true
+        },
+        {
+          "iteration": "warm-8",
+          "durationMs": 7.89,
+          "status": 201,
+          "ok": true
+        },
+        {
+          "iteration": "warm-9",
+          "durationMs": 14.14,
+          "status": 201,
+          "ok": true
+        },
+        {
+          "iteration": "warm-10",
+          "durationMs": 18.12,
+          "status": 201,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "application_stage_patch",
+      "method": "PATCH",
+      "url": "http://localhost:4000/api/v1/applications/app-1797967952312/stage",
+      "cold": {
+        "iteration": "cold",
+        "durationMs": 10.63,
+        "status": 200,
+        "ok": true
+      },
+      "warmup": {
+        "iteration": "warmup",
+        "durationMs": 15.62,
+        "status": 200,
+        "ok": true
+      },
+      "warm": {
+        "count": 10,
+        "okCount": 10,
+        "errorCount": 0,
+        "statuses": {
+          "200": 10
+        },
+        "minMs": 4.48,
+        "p50Ms": 9.97,
+        "p95Ms": 16.46,
+        "meanMs": 10.84,
+        "maxMs": 16.46
+      },
+      "samples": [
+        {
+          "iteration": "cold",
+          "durationMs": 10.63,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warmup",
+          "durationMs": 15.62,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-1",
+          "durationMs": 16.17,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-2",
+          "durationMs": 4.48,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-3",
+          "durationMs": 10.67,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-4",
+          "durationMs": 16.46,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-5",
+          "durationMs": 5.57,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-6",
+          "durationMs": 9.97,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-7",
+          "durationMs": 5.69,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-8",
+          "durationMs": 9.13,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-9",
+          "durationMs": 14.54,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-10",
+          "durationMs": 15.74,
+          "status": 200,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "admin_company_verify_patch",
+      "method": "PATCH",
+      "url": "http://localhost:4000/api/v1/admin/companies/comp-donghai/verify",
+      "cold": {
+        "iteration": "cold",
+        "durationMs": 15.94,
+        "status": 200,
+        "ok": true
+      },
+      "warmup": {
+        "iteration": "warmup",
+        "durationMs": 14.77,
+        "status": 200,
+        "ok": true
+      },
+      "warm": {
+        "count": 10,
+        "okCount": 10,
+        "errorCount": 0,
+        "statuses": {
+          "200": 10
+        },
+        "minMs": 4.58,
+        "p50Ms": 12.51,
+        "p95Ms": 19.12,
+        "meanMs": 12.44,
+        "maxMs": 19.12
+      },
+      "samples": [
+        {
+          "iteration": "cold",
+          "durationMs": 15.94,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warmup",
+          "durationMs": 14.77,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-1",
+          "durationMs": 15.29,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-2",
+          "durationMs": 4.58,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-3",
+          "durationMs": 12.51,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-4",
+          "durationMs": 7.69,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-5",
+          "durationMs": 5.8,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-6",
+          "durationMs": 16.4,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-7",
+          "durationMs": 15.45,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-8",
+          "durationMs": 15.02,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-9",
+          "durationMs": 19.12,
+          "status": 200,
+          "ok": true
+        },
+        {
+          "iteration": "warm-10",
+          "durationMs": 12.5,
+          "status": 200,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "uiFlows": {
+    "mobileWeb": [
+      {
+        "name": "mobile_cold_first_load_home",
+        "url": "http://localhost:8081",
+        "durationMs": 5669.3,
+        "ok": true,
+        "requestCounts": {
+          "jobs": 2,
+          "totalApi": 3
+        },
+        "httpErrors": [],
+        "consoleErrors": [],
+        "notes": "Rendered text length=10666"
+      },
+      {
+        "name": "mobile_warm_reload_home",
+        "url": "http://localhost:8081",
+        "durationMs": 6022.06,
+        "ok": true,
+        "requestCounts": {
+          "jobs": 2,
+          "totalApi": 3
+        },
+        "httpErrors": [],
+        "consoleErrors": []
+      },
+      {
+        "name": "mobile_keyword_search_Tanker",
+        "url": "http://localhost:8081",
+        "durationMs": 1362.44,
+        "ok": true,
+        "requestCounts": {
+          "jobsRequestsFired": 6,
+          "jobsResponsesReceived": 6
+        },
+        "httpErrors": [],
+        "consoleErrors": [],
+        "notes": "Typed \"Tanker\" (6 chars, 30ms/char); /jobs requests=6; Tanker in DOM=true"
+      },
+      {
+        "name": "mobile_visit_vault",
+        "url": "http://localhost:8081/vault",
+        "durationMs": 2431.99,
+        "ok": true,
+        "requestCounts": {
+          "apiCalls": 1
+        },
+        "httpErrors": [],
+        "consoleErrors": [],
+        "notes": "Landed on http://localhost:8081/vault; textLen=8255"
+      }
+    ],
+    "webAdmin": [
+      {
+        "name": "web_admin_cold_first_load",
+        "url": "http://localhost:3000",
+        "durationMs": 1303.85,
+        "ok": true,
+        "requestCounts": {
+          "overview": 1,
+          "totalApi": 1
+        },
+        "httpErrors": [],
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ],
+        "notes": "Landed on http://localhost:3000/; textLen=6101"
+      },
+      {
+        "name": "web_admin_warm_reload",
+        "url": "http://localhost:3000",
+        "durationMs": 703.39,
+        "ok": true,
+        "requestCounts": {
+          "overview": 1,
+          "totalApi": 1
+        },
+        "httpErrors": [],
+        "consoleErrors": []
+      },
+      {
+        "name": "web_admin_kyc_verify_toggle",
+        "url": "http://localhost:3000",
+        "durationMs": 641.87,
+        "ok": true,
+        "requestCounts": {
+          "verifyPatches": 1,
+          "overviewRefetches": 1
+        },
+        "httpErrors": [],
+        "consoleErrors": [],
+        "notes": "Clicked \"Từ chối\"; verifyPatches=1, overviewRefetches=1"
+      },
+      {
+        "name": "web_admin_catalog_search_filter",
+        "url": "http://localhost:3000",
+        "durationMs": 372.54,
+        "ok": true,
+        "httpErrors": [],
+        "consoleErrors": [],
+        "notes": "Filtered catalog for \"Chief\"; visible rows=3"
+      }
+    ]
+  },
+  "observations": [
+    "Admin login failed (500): {\"statusCode\":500,\"message\":\"Internal server error\"}",
+    "Seafarer login failed (500): {\"statusCode\":500,\"message\":\"Internal server error\"}",
+    "auth_refresh ran against fallback probe because baseline login returned 500.",
+    "Mobile keyword search for \"Tanker\" fired 6 /jobs requests (un-debounced keystroke storm).",
+    "Web Admin KYC toggle fired 1 full GET /admin/overview refetch(es) after PATCH."
+  ]
+}

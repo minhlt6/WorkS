@@ -1,0 +1,507 @@
+{
+  "timestamp": "2026-12-22T20:51:13.509Z",
+  "summary": {
+    "total": 71,
+    "passed": 71,
+    "failed": 0
+  },
+  "results": [
+    {
+      "category": "BOUNDARY_AUTH",
+      "name": "POST /auth/refresh malformed=\"invalid-id.0123456789abcdef0\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 401 ({\"message\":\"Refresh token không hợp lệ.\",\"error\":\"Unauthorized\",\"statusCode\":401})"
+    },
+    {
+      "category": "BOUNDARY_AUTH",
+      "name": "POST /auth/refresh malformed=\"not-a-uuid.abcdef\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 400 ({\"message\":\"Dữ liệu gửi lên không hợp lệ\",\"errors\":[{\"field\":\"refreshToken\",\"message\":\"Refresh token không hợp lệ\"}]})"
+    },
+    {
+      "category": "BOUNDARY_AUTH",
+      "name": "POST /auth/refresh malformed=\"nodot_at_all_1234567890\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 401 ({\"message\":\"Refresh token không đúng định dạng\",\"error\":\"Unauthorized\",\"statusCode\":401})"
+    },
+    {
+      "category": "BOUNDARY_AUTH",
+      "name": "POST /auth/refresh malformed=\"00000000-0000-0000-0000-0000\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 401 ({\"message\":\"Phiên đăng nhập đã hết hạn hoặc refresh token không hợp lệ\",\"error\":\"Unauthorized\",\"statusCode\":401})"
+    },
+    {
+      "category": "BOUNDARY_AUTH",
+      "name": "POST /auth/refresh malformed=\"12345678901234567890.secret\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 401 ({\"message\":\"Refresh token không hợp lệ.\",\"error\":\"Unauthorized\",\"statusCode\":401})"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "GET /jobs/not-a-uuid",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "POST /jobs/not-a-uuid/apply",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 400"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "GET /applications/not-a-uuid",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "PATCH /applications/not-a-uuid/stage",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "DELETE /seafarer/cvs/not-a-uuid",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "PATCH /admin/companies/not-a-uuid/verify",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "PATCH /admin/jobs/not-a-uuid/status",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "GET /jobs/123",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "POST /jobs/123/apply",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 400"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "GET /applications/123",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "PATCH /applications/123/stage",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "DELETE /seafarer/cvs/123",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "PATCH /admin/companies/123/verify",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "PATCH /admin/jobs/123/status",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "GET /jobs/abc%20def",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "POST /jobs/abc%20def/apply",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 400"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "GET /applications/abc%20def",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "PATCH /applications/abc%20def/stage",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "DELETE /seafarer/cvs/abc%20def",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "PATCH /admin/companies/abc%20def/verify",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "PATCH /admin/jobs/abc%20def/status",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 404"
+    },
+    {
+      "category": "BOUNDARY_UUID",
+      "name": "PUT /seafarer/cvs/:id with >100 char id",
+      "ok": true,
+      "severity": "MEDIUM",
+      "detail": "HTTP 400 ({\"message\":\"Dữ liệu gửi lên không hợp lệ\",\"errors\":[{\"field\":\"id\",\"message\":\"String must contain at most 100 character(s)"
+    },
+    {
+      "category": "BOUNDARY_QUERY",
+      "name": "GET /jobs?page=-1&limit=99999",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 200, items=16, page=1, limit=100"
+    },
+    {
+      "category": "BOUNDARY_QUERY",
+      "name": "GET /jobs?ids= (empty)",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 200, items=16"
+    },
+    {
+      "category": "BOUNDARY_QUERY",
+      "name": "GET /jobs?ids=valid,invalid",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 200, matched=1"
+    },
+    {
+      "category": "BOUNDARY_QUERY",
+      "name": "GET /jobs?q=<10KB special chars + SQLi>",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 200"
+    },
+    {
+      "category": "AUTH_SECURITY",
+      "name": "POST /auth/register role=ADMIN rejected",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 400"
+    },
+    {
+      "category": "AUTH_SECURITY",
+      "name": "POST /auth/register duplicate email rejected",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 409"
+    },
+    {
+      "category": "AUTH_SECURITY",
+      "name": "POST /auth/register empty password rejected",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 400"
+    },
+    {
+      "category": "AUTH_SECURITY",
+      "name": "PUT /seafarer/profile email spoofing rejected",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 400"
+    },
+    {
+      "category": "AUTH_SECURITY",
+      "name": "GET /seafarer/profile?email=admin@crewlink.vn rejected",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 403"
+    },
+    {
+      "category": "AUTH_SECURITY",
+      "name": "GET /seafarer/cvs?email=admin@crewlink.vn rejected",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "HTTP 403"
+    },
+    {
+      "category": "CONCURRENCY_BURST",
+      "name": "20 concurrent mixed reads+logins+writes against :4000 (PGlite)",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "ok=20/20 in 452ms"
+    },
+    {
+      "category": "CONCURRENCY_REFRESH",
+      "name": "15 concurrent POST /auth/refresh with SAME token (rotation atomicity)",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "200=1, 401=14, 500=0, statuses=[200,401,401,401,401,401,401,401,401,401,401,401,401,401,401]"
+    },
+    {
+      "category": "CONSISTENCY",
+      "name": "Paused job 62763990 hidden from /jobs, /master-data/public-jobs, and /jobs/:id",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "patch=200, inJobs=false, inPublicJobs=false, detail=404"
+    },
+    {
+      "category": "MOBILE_RACE",
+      "name": "Direct reload on /vault as SEAFARER: single loadVault & no /login bounce",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "url=http://localhost:8081/vault, bouncedToLogin=false, GET /seafarer/profile=1, GET /seafarer/cvs=1"
+    },
+    {
+      "category": "SINGLE_FLIGHT_REFRESH",
+      "name": "Mobile (:8081) expired accessToken + parallel /vault calls -> single /auth/refresh & stays logged in",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "refreshCalls=1 (200=1), profile200=1, finalUrl=http://localhost:8081/vault"
+    },
+    {
+      "category": "SINGLE_FLIGHT_REFRESH",
+      "name": "Web Admin (:3000) expired accessToken -> single /auth/refresh & renders /",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "refreshCalls=1 (200=1), overview200=2, finalUrl=http://localhost:3000/"
+    },
+    {
+      "category": "STATE_ISOLATION",
+      "name": "Sequential SEAFARER -> logout -> EMPLOYER -> logout -> ADMIN in same browser context",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "afterLogout=0, empLeaks=[], adminLeaks=[]"
+    },
+    {
+      "category": "R3_SOURCE",
+      "name": "Zero \"haidang.seafarer@crewlink.vn\" in apps/** & packages/**",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "0 hits"
+    },
+    {
+      "category": "R3_SOURCE",
+      "name": "Zero \"Nguyễn Hải Đăng\" in apps/** & packages/**",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "0 hits"
+    },
+    {
+      "category": "R3_SOURCE",
+      "name": "Zero \"VN-HP-2024889\" in apps/** & packages/**",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "0 hits"
+    },
+    {
+      "category": "R3_SOURCE",
+      "name": "Zero \"0912686899\" in apps/** & packages/**",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "0 hits"
+    },
+    {
+      "category": "R3_SOURCE",
+      "name": "Zero \"P-VN-8821409\" in apps/** & packages/**",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "0 hits"
+    },
+    {
+      "category": "R3_SOURCE",
+      "name": "Zero \"CV_GALLERY_PRESETS\" in apps/** & packages/**",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "0 hits"
+    },
+    {
+      "category": "R3_SOURCE",
+      "name": "Zero \"quickTemplatePrompt\" in apps/** & packages/**",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "0 hits"
+    },
+    {
+      "category": "R3_SOURCE",
+      "name": "Zero \"SAMPLE_RAW_CV_SNIPPETS\" in apps/** & packages/**",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "0 hits"
+    },
+    {
+      "category": "R3_SOURCE",
+      "name": "Zero \"profile-templates\" in apps/** & packages/**",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "0 hits"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Mobile (:8081) served JS bundles: zero \"haidang.seafarer@crewlink.vn\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 1 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Mobile (:8081) served JS bundles: zero \"Nguyễn Hải Đăng\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 1 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Mobile (:8081) served JS bundles: zero \"VN-HP-2024889\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 1 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Mobile (:8081) served JS bundles: zero \"0912686899\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 1 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Mobile (:8081) served JS bundles: zero \"P-VN-8821409\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 1 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Mobile (:8081) served JS bundles: zero \"CV_GALLERY_PRESETS\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 1 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Mobile (:8081) served JS bundles: zero \"quickTemplatePrompt\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 1 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Mobile (:8081) served JS bundles: zero \"SAMPLE_RAW_CV_SNIPPETS\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 1 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Mobile (:8081) served JS bundles: zero \"profile-templates\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 1 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Web Admin (:3000) served JS bundles: zero \"haidang.seafarer@crewlink.vn\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 4 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Web Admin (:3000) served JS bundles: zero \"Nguyễn Hải Đăng\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 4 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Web Admin (:3000) served JS bundles: zero \"VN-HP-2024889\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 4 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Web Admin (:3000) served JS bundles: zero \"0912686899\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 4 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Web Admin (:3000) served JS bundles: zero \"P-VN-8821409\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 4 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Web Admin (:3000) served JS bundles: zero \"CV_GALLERY_PRESETS\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 4 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Web Admin (:3000) served JS bundles: zero \"quickTemplatePrompt\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 4 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Web Admin (:3000) served JS bundles: zero \"SAMPLE_RAW_CV_SNIPPETS\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 4 JS responses"
+    },
+    {
+      "category": "R3_BUNDLE",
+      "name": "Web Admin (:3000) served JS bundles: zero \"profile-templates\"",
+      "ok": true,
+      "severity": "HIGH",
+      "detail": "clean across 4 JS responses"
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+name: CrewLink VN CI
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-and-unit-gates:
+    name: Lint, Typecheck, Build & Unit/PGlite Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.23.0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run ESLint across all packages
+        run: pnpm lint
+
+      - name: Run TypeScript typecheck (no cache)
+        run: pnpm turbo run typecheck --force
+
+      - name: Build all packages and applications
+        run: pnpm build
+
+      - name: Verify Drizzle SQL migrations snapshot consistency
+        run: pnpm --filter @crewlink/api exec drizzle-kit check
+
+      - name: Run Backend & Challenger Test Suite (Vitest)
+        run: pnpm --filter @crewlink/api test
+
+  docker-integration-gate:
+    name: Real PostgreSQL 16 + Redis 7 + MinIO S3 Integration
+    runs-on: ubuntu-latest
+    needs: [static-and-unit-gates]
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: crewlink
+          POSTGRES_PASSWORD: crewlink_ci_password
+          POSTGRES_DB: crewlink_ci_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U crewlink -d crewlink_ci_db"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.23.0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Start MinIO S3 container & initialize buckets
+        run: |
+          docker run -d --name crewlink-ci-minio \
+            -p 9000:9000 -p 9001:9001 \
+            -e MINIO_ROOT_USER=minioadmin \
+            -e MINIO_ROOT_PASSWORD=minioadmin123 \
+            minio/minio:latest server /data --console-address ":9001"
+          sleep 3
+          docker run --rm --network host minio/mc:latest /bin/sh -c "\
+            mc alias set local http://127.0.0.1:9000 minioadmin minioadmin123 && \
+            mc mb --ignore-existing local/crewlink-public-media && \
+            mc anonymous set download local/crewlink-public-media && \
+            mc mb --ignore-existing local/crewlink-private-vault && \
+            mc anonymous set none local/crewlink-private-vault"
+
+      - name: Install dependencies & build shared packages
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @crewlink/maritime-constants build
+          pnpm --filter @crewlink/shared-types build
+
+      - name: Apply Drizzle migrations & seed database
+        env:
+          DATABASE_URL: postgresql://crewlink:crewlink_ci_password@127.0.0.1:5432/crewlink_ci_db
+        run: |
+          pnpm db:migrate
+          pnpm db:seed
+
+      - name: Run Integration Suite against Real PostgreSQL + Redis + MinIO
+        env:
+          NODE_ENV: test
+          USE_EMBEDDED_PG: 'false'
+          DATABASE_URL: postgresql://crewlink:crewlink_ci_password@127.0.0.1:5432/crewlink_ci_db
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: '6379'
+          REDIS_DISABLED: 'false'
+          S3_ENDPOINT: http://127.0.0.1:9000
+          S3_PUBLIC_ENDPOINT: http://127.0.0.1:9000
+          S3_ACCESS_KEY: minioadmin
+          S3_SECRET_KEY: minioadmin123
+          S3_PUBLIC_BUCKET: crewlink-public-media
+          S3_PRIVATE_BUCKET: crewlink-private-vault
+          S3_DISABLED: 'false'
+          THROTTLE_DISABLED: 'true'
+        run: pnpm --filter @crewlink/api test

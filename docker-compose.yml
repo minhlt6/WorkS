@@ -1,0 +1,140 @@
+name: crewlink-vn
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: crewlink-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-crewlink}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-crewlink_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-crewlink_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-crewlink} -d ${POSTGRES_DB:-crewlink_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: crewlink-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: crewlink-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin123}
+      MINIO_API_CORS_ALLOW_ORIGIN: "*"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: crewlink-minio-init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 3;
+      mc alias set local http://minio:9000 ${S3_ACCESS_KEY:-minioadmin} ${S3_SECRET_KEY:-minioadmin123};
+      mc mb --ignore-existing local/${S3_PUBLIC_BUCKET:-crewlink-public-media};
+      mc anonymous set download local/${S3_PUBLIC_BUCKET:-crewlink-public-media};
+      mc mb --ignore-existing local/${S3_PRIVATE_BUCKET:-crewlink-private-vault};
+      mc anonymous set none local/${S3_PRIVATE_BUCKET:-crewlink-private-vault};
+      echo 'Buckets initialized: public media (download-only) & private vault (100% private)';
+      exit 0;
+      "
+
+  api:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: crewlink-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_PORT: 4000
+      API_PREFIX: ${API_PREFIX:-api/v1}
+      RUN_MIGRATIONS: "true"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-crewlink}:${POSTGRES_PASSWORD:-crewlink_dev_password}@postgres:5432/${POSTGRES_DB:-crewlink_db}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin123}
+      S3_PUBLIC_BUCKET: ${S3_PUBLIC_BUCKET:-crewlink-public-media}
+      S3_PRIVATE_BUCKET: ${S3_PRIVATE_BUCKET:-crewlink-private-vault}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change_me_access_secret_at_least_32_chars_long}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change_me_refresh_secret_at_least_32_chars_long}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:8081}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-CrewLink VN <no-reply@crewlink.vn>}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-CrewLink VN <no-reply@crewlink.vn>}
+      ZALO_ZNS_ACCESS_TOKEN: ${ZALO_ZNS_ACCESS_TOKEN:-}
+      ZALO_ZNS_ENDPOINT: ${ZALO_ZNS_ENDPOINT:-https://business.openapi.zalo.me/message/template}
+      ZALO_ZNS_OTP_TEMPLATE_ID: ${ZALO_ZNS_OTP_TEMPLATE_ID:-}
+      ZALO_ZNS_NOTIFY_TEMPLATE_ID: ${ZALO_ZNS_NOTIFY_TEMPLATE_ID:-}
+      ZALO_ZNS_TEMPLATE_ID: ${ZALO_ZNS_TEMPLATE_ID:-}
+      SMS_API_KEY: ${SMS_API_KEY:-}
+      EXPO_PUSH_ACCESS_TOKEN: ${EXPO_PUSH_ACCESS_TOKEN:-}
+      EXPO_PUSH_ENABLED: ${EXPO_PUSH_ENABLED:-false}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      OCR_PROVIDER: ${OCR_PROVIDER:-manual}
+      OCR_API_URL: ${OCR_API_URL:-}
+      OCR_API_KEY: ${OCR_API_KEY:-}
+      THROTTLE_DISABLED: ${THROTTLE_DISABLED:-false}
+    ports:
+      - "${API_PORT:-4000}:4000"
+
+  web-admin:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: apps/web-admin/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api/v1}
+    container_name: crewlink-web-admin
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:

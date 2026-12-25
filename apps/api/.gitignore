@@ -1,0 +1,6 @@
+# Embedded PGlite dev data
+.pgdata/
+
+# Build outputs
+dist/
+node_modules/
