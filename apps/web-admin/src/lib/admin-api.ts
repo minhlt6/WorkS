@@ -27,6 +27,12 @@ import type {
 const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
 
 export function resolveAdminApiUrl(rawUrl: string = RAW_API_URL): string {
+  if (
+    typeof globalThis.location !== 'undefined' &&
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/api\/v1\/?$/i.test(rawUrl)
+  ) {
+    return `${globalThis.location.origin}/api/v1`;
+  }
   return rawUrl.replace(/^http:\/\/localhost(?=[:/]|$)/i, 'http://127.0.0.1');
 }
 

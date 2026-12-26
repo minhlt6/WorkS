@@ -85,11 +85,9 @@ function resolveApiBaseUrl(): string {
 
   if (
     typeof globalThis.location !== 'undefined' &&
-    (globalThis.location.hostname === 'localhost' ||
-      globalThis.location.hostname === '127.0.0.1') &&
-    raw.startsWith('http://localhost:')
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/api\/v1\/?$/i.test(raw)
   ) {
-    return raw.replace('http://localhost:', 'http://127.0.0.1:');
+    return `${globalThis.location.origin}/api/v1`;
   }
 
   return raw;
