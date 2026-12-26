@@ -1,0 +1,26 @@
+{
+  "name": "CrewLink VN Online Workspace",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
+  "postCreateCommand": "corepack enable && corepack prepare pnpm@11.23.0 --activate && pnpm install --frozen-lockfile && pnpm build",
+  "forwardPorts": [4000, 8081, 3000],
+  "portsAttributes": {
+    "4000": {
+      "label": "CrewLink NestJS API",
+      "onAutoForward": "silent"
+    },
+    "8081": {
+      "label": "CrewLink App (Web/Mobile)",
+      "onAutoForward": "openPreview"
+    },
+    "3000": {
+      "label": "CrewLink Web Admin",
+      "onAutoForward": "notify"
+    }
+  },
+  "containerEnv": {
+    "USE_EMBEDDED_PG": "true",
+    "REDIS_DISABLED": "true",
+    "S3_DISABLED": "true",
+    "CORS_ORIGINS": "*"
+  }
+}

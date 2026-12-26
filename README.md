@@ -6,6 +6,7 @@ Kiến trúc **Monorepo TypeScript (`pnpm` + `Turborepo`)** tối ưu cho 1 lậ
 - **`apps/web-admin`**: Trang quản trị chuyên sâu **Next.js + TailwindCSS** cho Admin.
 - **`packages/maritime-constants`**: Bộ từ điển chuẩn Hàng hải (Chức danh thuyền bộ Boong/Máy/Điện/Phục vụ song ngữ Việt-Anh, Loại tàu, Cảng biển, Chứng chỉ STCW/VR-SB và Thuật toán chấm điểm độ khớp bằng cấp `calculateQualificationMatch`).
 - **`packages/shared-types`**: Các Zod Schemas & DTO dùng chung xuyên suốt Mobile, Web và Backend.
+- **[`docs/PRODUCT_STRATEGY_PLAN.md`](docs/PRODUCT_STRATEGY_PLAN.md)**: Bản khảo sát thị trường, rà soát nghiệp vụ cùng Codex và kế hoạch phát triển các tính năng & Micro-UI độc đáo cho CrewLink VN (kèm hướng dẫn chạy Online trên GitHub Codespaces / Cloud).
 
 ---
 
