@@ -1,7 +1,8 @@
+import { useMemo } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
-import { useQuery } from '@tanstack/react-query';
-import type { MaritimeJobDetailDto } from '@crewlink/shared-types';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { JobSearchResponseDto, MaritimeJobDetailDto } from '@crewlink/shared-types';
 import { JobDetail } from '../../src/features/jobs/JobDetail';
 import { JobRow } from '../../src/features/jobs/JobRow';
 import { useJobMatcher } from '../../src/features/jobs/useJobMatcher';
@@ -12,14 +13,39 @@ import { Button, clean, Empty, Loading, space, T, useCopy } from '../../src/ui';
 
 export default function JobDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const queryClient = useQueryClient();
   const { dict } = useI18n();
   const c = useCopy();
   const matchJob = useJobMatcher();
-  const { data: job, isError, refetch } = useQuery({
+
+  const cachedFromBoard = useMemo<MaritimeJobDetailDto | undefined>(() => {
+    if (!id) return undefined;
+    const queries = queryClient.getQueriesData<JobSearchResponseDto>({
+      queryKey: ['marketplace-jobs'],
+    });
+    for (const [, boardData] of queries) {
+      const found = boardData?.items?.find((item) => item.id === id);
+      if (found) {
+        const similarJobs = (boardData?.items ?? [])
+          .filter((item) => item.id !== id && item.department === found.department)
+          .slice(0, 3);
+        return {
+          ...found,
+          similarJobs,
+        };
+      }
+    }
+    return undefined;
+  }, [id, queryClient]);
+
+  const { data: fetchedJob, isError, refetch } = useQuery({
     queryKey: ['job-detail', id],
     queryFn: () => apiRequest<MaritimeJobDetailDto>(`/jobs/${id}`),
     enabled: Boolean(id),
+    placeholderData: cachedFromBoard,
   });
+
+  const job = fetchedJob ?? cachedFromBoard;
 
   return (
     <Page maxWidth={880}>

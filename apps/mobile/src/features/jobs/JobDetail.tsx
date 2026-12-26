@@ -44,6 +44,7 @@ import {
   useTheme,
 } from '../../ui';
 import { MlcReportDialog, ReviewsListDialog } from '../trust/TrustDialogs';
+import { FamilyVoyageCardDialog } from '../voyage/FamilyVoyageCardDialog';
 import { VesselSafetyLookupBox } from '../voyage/VesselSafetyLookupBox';
 import { ZaloJobShareDialog } from '../voyage/ZaloJobShareDialog';
 import { ApplyDialog } from './ApplyDialog';
@@ -60,7 +61,8 @@ export function JobDetail({
 }) {
   const { compact } = useScreenSize();
   const { color } = useTheme();
-  const role = useAuthStore((s) => s.user?.role);
+  const user = useAuthStore((s) => s.user);
+  const role = user?.role;
   const isSaved = useSeafarerStore((s) => s.savedJobIds.includes(job.id));
   const toggleSavedJob = useSeafarerStore((s) => s.toggleSavedJob);
   const submissionTrace = useNetworkModeStore((s) => s.submissionTraces[job.id]);
@@ -75,6 +77,7 @@ export function JobDetail({
   const [reportingMlc, setReportingMlc] = useState(false);
   const [reviewsOpen, setReviewsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [familyCardOpen, setFamilyCardOpen] = useState(false);
 
   const isSeafarer = role === 'SEAFARER';
   const loc = localizeJobContent(job, language);
@@ -87,7 +90,7 @@ export function JobDetail({
     language,
   );
   const freshnessText = isVi
-    ? formatHiringConfirmationFreshnessVi(job.lastHiringConfirmedAt, job.createdAt)
+    ? formatHiringConfirmationFreshnessVi(job.lastHiringConfirmedAt, job.createdAt).badgeVi
     : 'Still hiring — Confirmed by crewing desk';
 
   const entryPolicyParts: string[] = [];
@@ -265,6 +268,14 @@ export function JobDetail({
           label={isVi ? 'Gửi anh em (Zalo)' : 'Share Card'}
           onPress={() => setShareOpen(true)}
         />
+        <Button
+          testID="job-detail-family-card-btn"
+          kind="secondary"
+          size={compact ? 'md' : 'lg'}
+          icon="home"
+          label={isVi ? 'Gửi thông tin chuyến cho gia đình' : 'Family Voyage Card'}
+          onPress={() => setFamilyCardOpen(true)}
+        />
         {role && (
           <Button
             kind="secondary"
@@ -399,6 +410,23 @@ export function JobDetail({
         job={job}
         visible={shareOpen}
         onClose={() => setShareOpen(false)}
+      />
+      <FamilyVoyageCardDialog
+        visible={familyCardOpen}
+        onClose={() => setFamilyCardOpen(false)}
+        seed={{
+          seafarerName: user?.fullName || (isVi ? 'Thuyền viên' : 'Seafarer'),
+          vesselName: v?.name || (job.hideVesselName ? 'Theo lệnh điều động công ty' : ''),
+          vesselTypeCode: job.vesselTypeCode,
+          routeLabelVi: loc.routeLabel,
+          joiningDate: job.estimatedSignOnDate,
+          joiningPortCode: job.joiningPortCode,
+          contractMonths: job.contractMonths,
+          companyName: loc.companyName,
+          companySupportPhone: job.company.contactZalo ?? job.company.contactPhoneMasked,
+          agreedSalary: job.salaryMin,
+          currency: job.currency === 'VND' ? 'VND' : 'USD',
+        }}
       />
       <ReviewsListDialog
         visible={reviewsOpen}
