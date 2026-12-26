@@ -15,6 +15,13 @@
       "when": 1798220105779,
       "tag": "0001_greedy_sharon_ventura",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798306659157,
+      "tag": "0002_abandoned_dragon_lord",
+      "breakpoints": true
     }
   ]
 }

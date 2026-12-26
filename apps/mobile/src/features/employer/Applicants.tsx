@@ -49,6 +49,7 @@ import {
   T,
   Tap,
   useCopy,
+  useScreenSize,
 } from '../../ui';
 import { CvDialog } from '../cv/CvDialog';
 import { ReviewDialog } from '../trust/TrustDialogs';
@@ -127,6 +128,7 @@ function ApplicantCard({
   app: JobApplicationDto;
   onOpenCv: (cv: SeafarerCvDocument) => void;
 }) {
+  const { compact } = useScreenSize();
   const queryClient = useQueryClient();
   const userId = useAuthStore((s) => s.user?.id);
   const { language, dict, extra, cvDict, fmt } = useI18n();
@@ -225,8 +227,8 @@ function ApplicantCard({
 
   return (
     <Card style={{ padding: space.lg }}>
-      <Row wrap gap={space.lg} style={{ alignItems: 'flex-start' }}>
-        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 300, gap: 2 }}>
+      <Row wrap gap={space.md} style={{ alignItems: 'flex-start' }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 240, minWidth: 0, gap: 2 }}>
           <Row wrap>
             <T variant="h2">{app.candidateName}</T>
             <Badge
@@ -245,7 +247,10 @@ function ApplicantCard({
         {app.stage === 'WITHDRAWN' ? (
           <Badge tone="sand" label={getApplicationStageLabel('WITHDRAWN', language)} />
         ) : (
-          <Field label={c('moveTo')} style={{ width: 210 }}>
+          <Field
+            label={c('moveTo')}
+            style={{ width: compact ? '100%' : 210, maxWidth: '100%', minWidth: 0 }}
+          >
             <Select
               label={`${c('moveTo')}: ${app.candidateName}`}
               value={move.isPending ? move.variables : app.stage}
@@ -495,7 +500,7 @@ function ApplicantScansDialog({
             <View key={cert.id}>
               {idx > 0 && <Divider />}
               <Row wrap gap={space.sm} style={{ paddingVertical: 10 }}>
-                <View style={{ flex: 1, minWidth: 200 }}>
+                <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0 }}>
                   <T variant="strong">{getCertificateName(cert.certTypeCode, language)}</T>
                   <T variant="small" tone="inkMuted">
                     {`${cert.certNumber}${cert.expiryDate ? ` • ${cert.expiryDate}` : ''}`}

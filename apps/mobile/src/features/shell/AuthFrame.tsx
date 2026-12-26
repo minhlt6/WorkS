@@ -52,11 +52,14 @@ export function AuthFrame({ children }: { children: ReactNode }) {
         </View>
       )}
       <ScrollView
-        style={{ flex: 1, backgroundColor: color.surface }}
+        style={{ flex: 1, minWidth: 0, backgroundColor: color.surface }}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.formWrap}
+        contentContainerStyle={[
+          styles.formWrap,
+          width < bp.compact && { padding: space.lg },
+        ]}
       >
-        <View style={{ width: '100%', maxWidth: 420, gap: space.xl }}>{children}</View>
+        <View style={{ width: '100%', minWidth: 0, maxWidth: 420, gap: space.xl }}>{children}</View>
       </ScrollView>
     </View>
   );

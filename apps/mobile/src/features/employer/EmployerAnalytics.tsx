@@ -160,9 +160,9 @@ export function EmployerAnalytics() {
 
         <View style={{ gap: space.md }}>
           {funnelStages.map((stage) => (
-            <View key={stage.key} style={{ gap: 6 }}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <T variant="strong">{stage.label}</T>
+            <View key={stage.key} style={{ gap: 6, minWidth: 0 }}>
+              <Row wrap gap={space.xs} style={{ justifyContent: 'space-between' }}>
+                <T variant="strong" style={{ flexShrink: 1 }}>{stage.label}</T>
                 <Row gap={space.sm}>
                   <T variant="small" tone="inkMuted">
                     {stage.rateLabel}
@@ -272,7 +272,7 @@ export function EmployerAnalytics() {
                 {idx > 0 && <Divider />}
                 <View style={{ paddingVertical: space.md, gap: space.sm }}>
                   <Row wrap gap={space.sm} style={{ justifyContent: 'space-between' }}>
-                    <View style={{ flex: 1, minWidth: 220, gap: 2 }}>
+                    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, gap: 2 }}>
                       <T variant="strong">{job.title}</T>
                       <T variant="small" tone="inkMuted">
                         {getRankName(job.rankCode, language, { withShortCode: true })}

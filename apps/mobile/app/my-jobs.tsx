@@ -190,7 +190,7 @@ function InvitationCard({
   return (
     <Card>
       <Row wrap gap={space.md} style={{ justifyContent: 'space-between' }}>
-        <View style={{ flex: 1, minWidth: 240, gap: 2 }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0, gap: 2 }}>
           <T variant="h2">{inv.jobTitle}</T>
           <T tone="inkSoft">{inv.companyName}</T>
           <T variant="h3">{inv.salaryText}</T>
@@ -316,7 +316,7 @@ function ApplicationCard({ app }: { app: JobApplicationDto }) {
   return (
     <Card>
       <Row wrap gap={space.md} style={{ alignItems: 'flex-start' }}>
-        <View style={{ flexGrow: 1, flexBasis: 260, gap: 2 }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0, gap: 2 }}>
           <T variant="h2">{loc.jobTitle}</T>
           <T tone="inkSoft">{loc.companyName}</T>
           <T variant="h3">{app.salaryText}</T>
@@ -633,7 +633,7 @@ function UpdateApplicationDialog({
 }
 
 const styles = StyleSheet.create({
-  step: { flex: 1, gap: 6, alignItems: 'center', paddingHorizontal: 2 },
+  step: { flex: 1, minWidth: 0, gap: 6, alignItems: 'center', paddingHorizontal: 1 },
   track: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginHorizontal: -2 },
   line: { flex: 1, height: 2, backgroundColor: color.line },
   lineDone: { backgroundColor: color.primary },

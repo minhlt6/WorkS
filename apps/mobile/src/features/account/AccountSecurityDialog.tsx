@@ -197,7 +197,7 @@ export function AccountSecurityDialog({
           {!user.phoneVerified && (
             <Row wrap gap={space.sm}>
               <Input
-                style={{ flex: 1, minWidth: 160 }}
+                style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0 }}
                 keyboardType="phone-pad"
                 value={phoneInput}
                 onChangeText={setPhoneInput}

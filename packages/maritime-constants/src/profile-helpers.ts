@@ -60,43 +60,61 @@ export function getRecommendedCertificateGradeVi(rankCode: string, routeScope: R
     return 'GCNKNCM Chuẩn STCW';
   }
 
-  if (rank.code === 'DECK_CADET' || rank.code === 'ENGINE_CADET') {
+  if (
+    rank.code === 'DECK_CADET' ||
+    rank.code === 'ENGINE_CADET' ||
+    rank.code === 'ELECTRO_CADET'
+  ) {
     return 'Bằng Tốt nghiệp Hàng hải & Hồ sơ Thực tập Sĩ quan (Cadet Record Book)';
   }
 
   if (rank.department === 'GALLEY') {
-    return 'Chứng chỉ Nghiệp vụ Bếp & Phục vụ Tàu biển (Chuẩn MLC 2006)';
+    return rank.code === 'CHIEF_COOK'
+      ? 'Chứng chỉ Bếp trưởng Tàu biển (Ship’s Cook MLC 2006 Reg 3.2)'
+      : 'Chứng chỉ Nghiệp vụ Bếp & Phục vụ Tàu biển (Chuẩn MLC 2006)';
   }
 
   if (routeScope === 'DOMESTIC_VRSB') {
     return rank.isOfficer
-      ? 'GCNKNCM Sĩ quan Tàu Nội địa & Pha sông biển (VR-SB)'
+      ? 'GCNKNCM Sĩ quan Tàu Nội địa & Pha sông biển (VR-SB Hạng Nhất / Nhì)'
       : 'GCN Nghiệp vụ Thuyền viên Tàu Nội địa & Pha sông biển (VR-SB)';
   }
 
   if (rank.department === 'ELECTRO') {
     return rank.isOfficer
-      ? 'GCNKNCM Sĩ quan Điện - Điện tử Tàu biển (STCW III/6)'
+      ? 'GCNKNCM Sĩ quan Điện - Điện tử Tàu biển (STCW III/6 • High Voltage)'
       : 'GCN Nghiệp vụ Thợ điện Tàu thủy (STCW III/7)';
   }
 
   if (rank.department === 'DECK') {
+    if (rank.code === 'DPO') {
+      return 'GCNKNCM Sĩ quan Boong (STCW II/1, II/2) & Chứng chỉ NI DP Unlimited';
+    }
+    if (rank.code === 'PUMPMAN') {
+      return 'GCN Thủy thủ lành nghề (STCW II/5) & Nghiệp vụ Tàu dầu nâng cao (STCW V/1-1)';
+    }
     if (rank.code === 'MASTER' || rank.code === 'CHIEF_OFFICER') {
       return 'GCNKNCM Sĩ quan Quản lý Boong >= 3,000 GT (STCW II/2)';
     }
     if (rank.isOfficer) {
       return 'GCNKNCM Sĩ quan Vận hành Boong >= 500 GT (STCW II/1)';
     }
-    return 'GCN Huấn luyện Nghiệp vụ Thủy thủ Trực ca (STCW II/4, II/5)';
+    return 'GCN Huấn luyện Nghiệp vụ Thủy thủ Trực ca / Lành nghề (STCW II/4, II/5)';
   }
 
+  if (rank.code === 'CARGO_ENGINEER') {
+    return 'GCNKNCM Sĩ quan Máy (STCW III/1, III/2) & Nghiệp vụ Tàu Khí / Dầu nâng cao (STCW V/1-2)';
+  }
+  if (rank.code === 'REEFER_ENGINEER') {
+    return 'GCN Thợ máy lành nghề (STCW III/5) & Chuyên môn Hệ thống Lạnh Container (Reefer)';
+  }
   if (rank.code === 'CHIEF_ENGINEER' || rank.code === 'SECOND_ENGINEER') {
     return 'GCNKNCM Sĩ quan Quản lý Máy >= 3,000 kW (STCW III/2)';
   }
   if (rank.isOfficer) {
     return 'GCNKNCM Sĩ quan Vận hành Máy >= 750 kW (STCW III/1)';
   }
-  return 'GCN Huấn luyện Nghiệp vụ Thợ máy Trực ca (STCW III/4, III/5)';
+  return 'GCN Huấn luyện Nghiệp vụ Thợ máy Trực ca / Lành nghề (STCW III/4, III/5)';
 }
 
 export function generateAutoSeafarerBioVi(params: {
@@ -203,7 +221,10 @@ export function calculateProfileCompleteness(
   }
 
   // 7. Nhật ký đi biển (hoặc chức danh Cadet mới ra trường)
-  const isCadet = input.currentRankCode === 'DECK_CADET' || input.currentRankCode === 'ENGINE_CADET';
+  const isCadet =
+    input.currentRankCode === 'DECK_CADET' ||
+    input.currentRankCode === 'ENGINE_CADET' ||
+    input.currentRankCode === 'ELECTRO_CADET';
   if (input.seaServicesCount >= 1 || isCadet) {
     completedSteps += 1;
   } else {

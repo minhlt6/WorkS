@@ -28,8 +28,60 @@ export interface JobRequirementMatchInput {
   minDwt?: number | null;
   minEngineKw?: number | null;
   minRankExperienceMonths?: number;
+  minVesselTypeExperienceMonths?: number;
   estimatedSignOnDate?: string | null;
   requiredCertCodes: string[];
+}
+
+const OFFICER_COC_EQUIVALENTS = new Set<string>([
+  'COC_STCW_OFFICER',
+  'COC_DECK_MGMT_3000GT',
+  'COC_DECK_MGMT_500_3000GT',
+  'COC_DECK_OPER_500GT',
+  'COC_ENGINE_MGMT_3000KW',
+  'COC_ENGINE_MGMT_750_3000KW',
+  'COC_ENGINE_OPER_750KW',
+  'COC_ETO_III6',
+]);
+
+const RATING_COP_EQUIVALENTS = new Set<string>([
+  'COP_STCW_RATING',
+  'COP_ABLE_SEAFARER_DECK_II5',
+  'COP_ABLE_SEAFARER_ENGINE_III5',
+]);
+
+const CERT_HIGHER_TIER_SATISFIES: Record<string, readonly string[]> = {
+  COC_DECK_MGMT_500_3000GT: ['COC_DECK_MGMT_3000GT', 'COC_STCW_OFFICER'],
+  COC_DECK_OPER_500GT: ['COC_DECK_MGMT_3000GT', 'COC_DECK_MGMT_500_3000GT', 'COC_STCW_OFFICER'],
+  COC_DECK_MGMT_3000GT: ['COC_STCW_OFFICER'],
+  COC_ENGINE_MGMT_750_3000KW: ['COC_ENGINE_MGMT_3000KW', 'COC_STCW_OFFICER'],
+  COC_ENGINE_OPER_750KW: ['COC_ENGINE_MGMT_3000KW', 'COC_ENGINE_MGMT_750_3000KW', 'COC_STCW_OFFICER'],
+  COC_ENGINE_MGMT_3000KW: ['COC_STCW_OFFICER'],
+  COC_ETO_III6: ['COC_STCW_OFFICER'],
+  COP_ABLE_SEAFARER_DECK_II5: ['COP_STCW_RATING'],
+  COP_ABLE_SEAFARER_ENGINE_III5: ['COP_STCW_RATING'],
+};
+
+function findSatisfyingCandidateCert(
+  requiredCode: string,
+  candidateCerts: CandidateCertInput[],
+): CandidateCertInput | undefined {
+  const exact = candidateCerts.find((c) => c.certTypeCode === requiredCode);
+  if (exact) return exact;
+
+  if (requiredCode === 'COC_STCW_OFFICER') {
+    return candidateCerts.find((c) => OFFICER_COC_EQUIVALENTS.has(c.certTypeCode));
+  }
+  if (requiredCode === 'COP_STCW_RATING') {
+    return candidateCerts.find((c) => RATING_COP_EQUIVALENTS.has(c.certTypeCode));
+  }
+
+  const satisfyingCodes = CERT_HIGHER_TIER_SATISFIES[requiredCode];
+  if (satisfyingCodes) {
+    return candidateCerts.find((c) => satisfyingCodes.includes(c.certTypeCode));
+  }
+
+  return undefined;
 }
 
 export interface QualificationMatchResult {
@@ -88,7 +140,7 @@ export function calculateQualificationMatch(
     const weightPerCert = 40 / job.requiredCertCodes.length;
 
     for (const reqCode of job.requiredCertCodes) {
-      const found = candidate.certificates.find((c) => c.certTypeCode === reqCode);
+      const found = findSatisfyingCandidateCert(reqCode, candidate.certificates);
       if (!found) {
         missingOrExpiredCertCodes.push(reqCode);
         continue;

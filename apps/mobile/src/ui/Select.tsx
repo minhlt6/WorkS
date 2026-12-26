@@ -25,9 +25,19 @@ export function Select({ label, value, options, onChange, placeholder }: SelectP
       <Tap
         accessibilityLabel={label}
         onPress={() => setOpen(true)}
-        style={[inputBase, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}
+        style={[
+          inputBase,
+          {
+            width: '100%',
+            minWidth: 0,
+            maxWidth: '100%',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+          },
+        ]}
       >
-        <T style={{ flex: 1 }} tone={current ? 'ink' : 'inkMuted'} numberOfLines={1}>
+        <T style={{ flex: 1, minWidth: 0 }} tone={current ? 'ink' : 'inkMuted'} numberOfLines={1}>
           {current?.label ?? placeholder ?? ''}
         </T>
         <Icon name="chevron-down" />

@@ -682,6 +682,7 @@ export class MarketplaceService {
       ilike(companies.name, pattern),
       ilike(companies.locationVi, pattern),
       ilike(vessels.mainEngineMake, pattern),
+      ilike(jobPosts.cargoGearOrEngineReqVi, pattern),
       sql`(${jobPosts.hideVesselName} = false AND ${vessels.name} ILIKE ${pattern})`,
       ilike(masterRanks.nameVi, pattern),
       ilike(masterRanks.nameEn, pattern),
@@ -1130,7 +1131,8 @@ export class MarketplaceService {
       input.welfareVi.filter((w) => w.trim().length > 0).length > 0
         ? input.welfareVi.filter((w) => w.trim().length > 0)
         : ['Bảo hiểm P&I đầy đủ, đài thọ chi phí di chuyển nhập tàu'];
-    const contractToleranceText = `${input.contractMonths} tháng (±1)`;
+    const contractToleranceText =
+      input.contractToleranceText?.trim() || `${input.contractMonths} tháng (±1)`;
 
     const targetStatus: 'ACTIVE' | 'PENDING_KYC' =
       company.verifyStatus === 'VERIFIED' ? 'ACTIVE' : 'PENDING_KYC';
@@ -1185,7 +1187,9 @@ export class MarketplaceService {
           salaryMin: input.salaryMin,
           salaryMax: input.salaryMax ?? null,
           currency: input.currency,
+          wageUnit: input.wageUnit ?? 'PER_MONTH',
           victuallingAllowanceText: input.victuallingAllowanceText,
+          rejoiningBonusText: input.rejoiningBonusText?.trim() || null,
           joiningPortCode: input.joiningPortCode,
           workCountryCode,
           workRegionCode,
@@ -1193,9 +1197,16 @@ export class MarketplaceService {
           estimatedSignOnDate: input.estimatedSignOnDate,
           contractMonths: input.contractMonths,
           contractToleranceText,
+          vacanciesCount: input.vacanciesCount ?? 1,
           minDwt: input.minDwt ?? insertedVessel?.dwt ?? null,
           minEngineKw: input.minEngineKw ?? insertedVessel?.engineKw ?? null,
           minRankExperienceMonths: input.minRankExperienceMonths,
+          minVesselTypeExperienceMonths: input.minVesselTypeExperienceMonths ?? 0,
+          maxAge: input.maxAge ?? null,
+          minMarlinsScore: input.minMarlinsScore ?? null,
+          visaRequirement: input.visaRequirement ?? 'NONE',
+          cargoGearOrEngineReqVi: input.cargoGearOrEngineReqVi?.trim() || null,
+          onboardInternet: input.onboardInternet ?? 'LIMITED_QUOTA',
           acceptsNewOrCadet: input.acceptsNewOrCadet,
           englishRequirementVi: input.englishRequirementVi,
           isUrgent: input.isUrgent,
@@ -1329,8 +1340,12 @@ export class MarketplaceService {
           ...(input.salaryMin !== undefined ? { salaryMin: input.salaryMin } : {}),
           ...(input.salaryMax !== undefined ? { salaryMax: input.salaryMax } : {}),
           ...(input.currency !== undefined ? { currency: input.currency } : {}),
+          ...(input.wageUnit !== undefined ? { wageUnit: input.wageUnit } : {}),
           ...(input.victuallingAllowanceText !== undefined
             ? { victuallingAllowanceText: input.victuallingAllowanceText }
+            : {}),
+          ...(input.rejoiningBonusText !== undefined
+            ? { rejoiningBonusText: input.rejoiningBonusText?.trim() || null }
             : {}),
           ...(input.joiningPortCode !== undefined
             ? {
@@ -1353,13 +1368,33 @@ export class MarketplaceService {
           ...(input.contractMonths !== undefined
             ? {
                 contractMonths: input.contractMonths,
-                contractToleranceText: `${input.contractMonths} tháng (±1)`,
+                contractToleranceText:
+                  input.contractToleranceText?.trim() || `${input.contractMonths} tháng (±1)`,
               }
-            : {}),
+            : input.contractToleranceText !== undefined
+              ? { contractToleranceText: input.contractToleranceText.trim() }
+              : {}),
+          ...(input.vacanciesCount !== undefined ? { vacanciesCount: input.vacanciesCount } : {}),
           ...(input.minDwt !== undefined ? { minDwt: input.minDwt } : {}),
           ...(input.minEngineKw !== undefined ? { minEngineKw: input.minEngineKw } : {}),
           ...(input.minRankExperienceMonths !== undefined
             ? { minRankExperienceMonths: input.minRankExperienceMonths }
+            : {}),
+          ...(input.minVesselTypeExperienceMonths !== undefined
+            ? { minVesselTypeExperienceMonths: input.minVesselTypeExperienceMonths }
+            : {}),
+          ...(input.maxAge !== undefined ? { maxAge: input.maxAge } : {}),
+          ...(input.minMarlinsScore !== undefined
+            ? { minMarlinsScore: input.minMarlinsScore }
+            : {}),
+          ...(input.visaRequirement !== undefined
+            ? { visaRequirement: input.visaRequirement }
+            : {}),
+          ...(input.cargoGearOrEngineReqVi !== undefined
+            ? { cargoGearOrEngineReqVi: input.cargoGearOrEngineReqVi?.trim() || null }
+            : {}),
+          ...(input.onboardInternet !== undefined
+            ? { onboardInternet: input.onboardInternet }
             : {}),
           ...(input.acceptsNewOrCadet !== undefined
             ? { acceptsNewOrCadet: input.acceptsNewOrCadet }
@@ -1525,7 +1560,9 @@ export class MarketplaceService {
           salaryMin: existing.salaryMin,
           salaryMax: existing.salaryMax,
           currency: existing.currency,
+          wageUnit: existing.wageUnit,
           victuallingAllowanceText: existing.victuallingAllowanceText,
+          rejoiningBonusText: existing.rejoiningBonusText,
           joiningPortCode: existing.joiningPortCode,
           workCountryCode: existing.workCountryCode,
           workRegionCode: existing.workRegionCode,
@@ -1533,9 +1570,16 @@ export class MarketplaceService {
           estimatedSignOnDate: existing.estimatedSignOnDate,
           contractMonths: existing.contractMonths,
           contractToleranceText: existing.contractToleranceText,
+          vacanciesCount: existing.vacanciesCount,
           minDwt: existing.minDwt,
           minEngineKw: existing.minEngineKw,
           minRankExperienceMonths: existing.minRankExperienceMonths,
+          minVesselTypeExperienceMonths: existing.minVesselTypeExperienceMonths,
+          maxAge: existing.maxAge,
+          minMarlinsScore: existing.minMarlinsScore,
+          visaRequirement: existing.visaRequirement,
+          cargoGearOrEngineReqVi: existing.cargoGearOrEngineReqVi,
+          onboardInternet: existing.onboardInternet,
           acceptsNewOrCadet: existing.acceptsNewOrCadet,
           englishRequirementVi: existing.englishRequirementVi,
           isUrgent: existing.isUrgent,
@@ -4935,7 +4979,9 @@ export class MarketplaceService {
       salaryMin: j.salaryMin,
       salaryMax: j.salaryMax ?? null,
       currency: j.currency,
+      wageUnit: (j.wageUnit === 'PER_DAY' ? 'PER_DAY' : 'PER_MONTH') as 'PER_MONTH' | 'PER_DAY',
       victuallingAllowanceText: j.victuallingAllowanceText,
+      rejoiningBonusText: j.rejoiningBonusText ?? null,
       joiningPortCode: j.joiningPortCode ?? 'VN_HPH',
       workCountryCode: j.workCountryCode || resolvedLoc.country.code,
       workRegionCode: j.workRegionCode || resolvedLoc.region.code,
@@ -4945,9 +4991,20 @@ export class MarketplaceService {
         : '2027-01-15',
       contractMonths: j.contractMonths,
       contractToleranceText: j.contractToleranceText || `${j.contractMonths} tháng (±1)`,
+      vacanciesCount: j.vacanciesCount ?? 1,
       minDwt: j.minDwt ?? null,
       minEngineKw: j.minEngineKw ?? null,
       minRankExperienceMonths: j.minRankExperienceMonths,
+      minVesselTypeExperienceMonths: j.minVesselTypeExperienceMonths ?? 0,
+      maxAge: j.maxAge ?? null,
+      minMarlinsScore: j.minMarlinsScore ?? null,
+      visaRequirement: (j.visaRequirement || 'NONE') as NonNullable<
+        MaritimeJobListingDto['visaRequirement']
+      >,
+      cargoGearOrEngineReqVi: j.cargoGearOrEngineReqVi ?? null,
+      onboardInternet: (j.onboardInternet || 'LIMITED_QUOTA') as NonNullable<
+        MaritimeJobListingDto['onboardInternet']
+      >,
       acceptsNewOrCadet: j.acceptsNewOrCadet,
       englishRequirementVi: j.englishRequirementVi,
       isUrgent: j.isUrgent,
@@ -5022,7 +5079,13 @@ export class MarketplaceService {
       companyLogoUrl: company.logoPublicUrl ?? null,
       rankCode: job.rankCode,
       vesselTypeCode: job.vesselTypeCode,
-      salaryText: formatMaritimeSalary(job.salaryMin, job.salaryMax, job.currency),
+      salaryText: formatMaritimeSalary(
+        job.salaryMin,
+        job.salaryMax,
+        job.currency,
+        'vi',
+        job.wageUnit === 'PER_DAY' ? 'PER_DAY' : 'PER_MONTH',
+      ),
       joiningPortCode: job.joiningPortCode ?? 'VN_HPH',
       talentId: inv.talentId,
       seafarerUserId: inv.seafarerUserId,

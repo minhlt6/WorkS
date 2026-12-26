@@ -10,18 +10,23 @@ import {
   getCertificateName,
   getCountryName,
   getCrewNationalityLabel,
+  getOnboardInternetLabel,
   getPortName,
   getRankName,
   getRecommendedCertsForJob,
   getRouteScopeLabel,
   getVesselTypeName,
+  getVisaRequirementLabel,
   localizeJobContent,
   MARITIME_PORTS,
   MARITIME_RANKS,
   VESSEL_TYPES,
   WORKPLACE_COUNTRIES,
   type CrewNationalityMode,
+  type OnboardInternetMode,
   type RouteScope,
+  type VisaRequirementMode,
+  type WageUnit,
 } from '@crewlink/maritime-constants';
 import type { MaritimeJobListingDto, VesselSpecDto } from '@crewlink/shared-types';
 import { apiRequest } from '../../services/api-client';
@@ -57,15 +62,26 @@ const initialForm = () => ({
   vesselTypeCode: 'BULK_CARRIER',
   routeScope: 'INTERNATIONAL' as RouteScope,
   routeLabel: '',
+  vacanciesCount: '1',
+  minRankExpMonths: '12',
+  minVesselExpMonths: '12',
+  maxAge: '',
+  cargoGearOrEngineReq: '',
   currency: 'USD' as 'USD' | 'VND',
+  wageUnit: 'PER_MONTH' as WageUnit,
   salaryMin: '',
   salaryMax: '',
   victualling: '',
+  rejoiningBonus: '',
   contractMonths: '6',
+  contractTolerance: '',
   countryCode: 'VN',
   portCode: MARITIME_PORTS.find((p) => p.countryCode === 'VN')?.code ?? '',
   nationality: 'OPEN_GLOBAL' as CrewNationalityMode,
   english: '',
+  minMarlinsScore: '',
+  visaRequirement: 'NONE' as VisaRequirementMode,
+  onboardInternet: 'STARLINK_FREE' as OnboardInternetMode,
   signOnDate: isoInDays(30),
   isUrgent: false,
   acceptsNew: false,
@@ -101,7 +117,14 @@ export function PostJob({ fleet, defaultCompany }: { fleet: VesselSpecDto[]; def
   const money = (v: string) => Math.round((parseFloat(v.replace(/,/g, '.')) || 0) * unit);
   const salaryMin = money(form.salaryMin);
   const salaryMax = form.salaryMax.trim() ? money(form.salaryMax) : null;
-  const unitLabel = form.currency === 'USD' ? t.usdPerMonth : t.vndMillionPerMonth;
+  const unitLabel =
+    form.currency === 'USD'
+      ? form.wageUnit === 'PER_DAY'
+        ? m5('usdPerDayUnit')
+        : t.usdPerMonth
+      : form.wageUnit === 'PER_DAY'
+        ? m5('vndMillionPerDayUnit')
+        : t.vndMillionPerMonth;
   const lines = (...values: string[]) => values.map((v) => v.trim()).filter(Boolean);
 
   const publish = useMutation({
@@ -119,14 +142,27 @@ export function PostJob({ fleet, defaultCompany }: { fleet: VesselSpecDto[]; def
           salaryMin,
           salaryMax,
           currency: form.currency,
+          wageUnit: form.wageUnit,
           // Gửi cả khi trống, nếu không API tự điền giá trị mặc định thay nhà tuyển dụng.
           victuallingAllowanceText: form.victualling.trim(),
+          rejoiningBonusText: form.rejoiningBonus.trim() || null,
           workCountryCode: form.countryCode,
           joiningPortCode: form.portCode,
           crewNationalityMode: form.nationality,
           englishRequirementVi: form.english.trim(),
           estimatedSignOnDate: form.signOnDate,
           contractMonths: parseInt(form.contractMonths, 10) || 6,
+          contractToleranceText: form.contractTolerance.trim() || undefined,
+          vacanciesCount: Math.max(1, parseInt(form.vacanciesCount, 10) || 1),
+          minRankExperienceMonths: Math.max(0, parseInt(form.minRankExpMonths, 10) || 0),
+          minVesselTypeExperienceMonths: Math.max(0, parseInt(form.minVesselExpMonths, 10) || 0),
+          maxAge: form.maxAge.trim() ? Math.min(70, Math.max(18, parseInt(form.maxAge, 10) || 55)) : null,
+          minMarlinsScore: form.minMarlinsScore.trim()
+            ? Math.min(100, Math.max(0, parseInt(form.minMarlinsScore, 10) || 75))
+            : null,
+          visaRequirement: form.visaRequirement,
+          cargoGearOrEngineReqVi: form.cargoGearOrEngineReq.trim() || null,
+          onboardInternet: form.onboardInternet,
           isUrgent: form.isUrgent,
           acceptsNewOrCadet: form.acceptsNew,
           requiredCertCodes: certs,
@@ -207,7 +243,20 @@ export function PostJob({ fleet, defaultCompany }: { fleet: VesselSpecDto[]; def
   }
 
   const cell = { flexGrow: 1, flexBasis: 240 } as const;
-  const text = (key: 'companyName' | 'routeLabel' | 'victualling' | 'english' | 'highlight1' | 'highlight2', label: string, placeholder?: string) => (
+  const text = (
+    key:
+      | 'companyName'
+      | 'routeLabel'
+      | 'victualling'
+      | 'rejoiningBonus'
+      | 'contractTolerance'
+      | 'cargoGearOrEngineReq'
+      | 'english'
+      | 'highlight1'
+      | 'highlight2',
+    label: string,
+    placeholder?: string,
+  ) => (
     <Field label={label} style={cell}>
       <Input
         accessibilityLabel={label}
@@ -217,13 +266,26 @@ export function PostJob({ fleet, defaultCompany }: { fleet: VesselSpecDto[]; def
       />
     </Field>
   );
-  const number = (key: 'salaryMin' | 'salaryMax' | 'contractMonths', label: string) => (
-    <Field label={label} style={{ flexGrow: 1, flexBasis: 160 }}>
+  const number = (
+    key:
+      | 'salaryMin'
+      | 'salaryMax'
+      | 'contractMonths'
+      | 'vacanciesCount'
+      | 'minRankExpMonths'
+      | 'minVesselExpMonths'
+      | 'maxAge'
+      | 'minMarlinsScore',
+    label: string,
+    placeholder?: string,
+  ) => (
+    <Field label={label} style={{ flexGrow: 1, flexBasis: 155 }}>
       <Input
         accessibilityLabel={label}
         keyboardType="numeric"
         value={form[key]}
         onChangeText={(v) => set({ [key]: v })}
+        placeholder={placeholder}
       />
     </Field>
   );
@@ -303,6 +365,17 @@ export function PostJob({ fleet, defaultCompany }: { fleet: VesselSpecDto[]; def
               </>
             )}
             {text('routeLabel', t.routeLabelField, t.defaultRouteLabel)}
+            {number('vacanciesCount', m5('vacanciesLabel'), '1')}
+          </Row>
+          <Row wrap gap={space.lg} style={{ alignItems: 'flex-start' }}>
+            {number('minRankExpMonths', `${m5('rankExpLabel')} (${c('months')})`, '12')}
+            {number('minVesselExpMonths', `${m5('vesselExpLabel')} (${c('months')})`, '12')}
+            {number('maxAge', m5('maxAgeLabel'), '52')}
+            {text(
+              'cargoGearOrEngineReq',
+              m5('gearEngineReqLabel'),
+              'VD: Máy MAN B&W ME-C, Cẩu Geared 4x30T, SIRE 2.0...',
+            )}
           </Row>
           <Field label={fmt(t.requiredCertsLabel, { count: certs.length })}>
             <Row wrap>
@@ -336,8 +409,18 @@ export function PostJob({ fleet, defaultCompany }: { fleet: VesselSpecDto[]; def
                 value={form.currency}
                 onChange={(currency) => set({ currency, salaryMin: '', salaryMax: '' })}
                 items={[
-                  { key: 'USD', label: t.usdPerMonth },
-                  { key: 'VND', label: t.vndMillionPerMonth },
+                  { key: 'USD', label: 'USD' },
+                  { key: 'VND', label: 'VNĐ' },
+                ]}
+              />
+            </Field>
+            <Field label={m5('wageUnitLabel')}>
+              <Segmented
+                value={form.wageUnit}
+                onChange={(wageUnit) => set({ wageUnit: wageUnit as WageUnit })}
+                items={[
+                  { key: 'PER_MONTH', label: m5('wagePerMonth') },
+                  { key: 'PER_DAY', label: m5('wagePerDay') },
                 ]}
               />
             </Field>
@@ -349,7 +432,9 @@ export function PostJob({ fleet, defaultCompany }: { fleet: VesselSpecDto[]; def
               <DateField label={t.signOnDateLabel} value={form.signOnDate} onChange={(signOnDate) => set({ signOnDate })} />
             </Field>
             {number('contractMonths', t.contractMonthsLabel)}
-            {text('victualling', c('victualling'), '10 USD/ngày')}
+            {text('contractTolerance', m5('contractRotationField'), '6 tháng (±1) hoặc 6 tuần on / 6 tuần off')}
+            {text('victualling', c('victualling'), '11 USD/ngày')}
+            {text('rejoiningBonus', m5('rejoiningBonusLabel'), 'Thưởng tái ký 300 USD/tháng')}
           </Row>
           <Row wrap gap={space.lg} style={{ alignItems: 'flex-start' }}>
             <Field label={cvDict.employerExtra.workCountryLabel} style={cell}>
@@ -387,6 +472,39 @@ export function PostJob({ fleet, defaultCompany }: { fleet: VesselSpecDto[]; def
               />
             </Field>
             {text('english', c('english'))}
+            {number('minMarlinsScore', m5('minMarlinsFieldLabel'), '75')}
+            <Field label={m5('visaReqLabel')} style={cell}>
+              <Select
+                label={m5('visaReqLabel')}
+                value={form.visaRequirement}
+                onChange={(v) => set({ visaRequirement: v as VisaRequirementMode })}
+                options={(
+                  [
+                    'NONE',
+                    'US_C1D_REQUIRED',
+                    'US_C1D_PREFERRED',
+                    'SCHENGEN_SUPPORTED',
+                    'MCV_AUSTRALIA_SUPPORTED',
+                  ] as const
+                ).map((code) => ({
+                  value: code,
+                  label: getVisaRequirementLabel(code, language, false),
+                }))}
+              />
+            </Field>
+            <Field label={m5('internetOnboardLabel')} style={cell}>
+              <Select
+                label={m5('internetOnboardLabel')}
+                value={form.onboardInternet}
+                onChange={(v) => set({ onboardInternet: v as OnboardInternetMode })}
+                options={(
+                  ['STARLINK_FREE', 'LIMITED_QUOTA', 'PORT_4G_COASTAL', 'NO_WIFI'] as const
+                ).map((code) => ({
+                  value: code,
+                  label: getOnboardInternetLabel(code, language, false),
+                }))}
+              />
+            </Field>
           </Row>
           <View>
             <Checkbox
@@ -434,7 +552,17 @@ export function PostJob({ fleet, defaultCompany }: { fleet: VesselSpecDto[]; def
               <Fact label={c('company')} value={company || '—'} />
               <Fact
                 label={dict.webAdmin.colSalary}
-                value={salaryMin ? formatMaritimeSalary(salaryMin, salaryMax, form.currency, language) : '—'}
+                value={
+                  salaryMin
+                    ? formatMaritimeSalary(
+                        salaryMin,
+                        salaryMax,
+                        form.currency,
+                        language,
+                        form.wageUnit,
+                      )
+                    : '—'
+                }
               />
               <Fact label={t.signOnDateLabel} value={form.signOnDate || '—'} />
               <Fact label={t.joiningPortLabel} value={getPortName(form.portCode, language, { short: true })} />

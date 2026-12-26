@@ -374,9 +374,11 @@ export const jobPosts = pgTable(
     salaryMin: integer('salary_min').notNull(),
     salaryMax: integer('salary_max'),
     currency: currencyEnum('currency').default('VND').notNull(),
+    wageUnit: varchar('wage_unit', { length: 20 }).default('PER_MONTH').notNull(),
     victuallingAllowanceText: varchar('victualling_allowance_text', { length: 120 })
       .default('10 USD/ngày (hoặc 130.000đ/ngày)')
       .notNull(),
+    rejoiningBonusText: varchar('rejoining_bonus_text', { length: 160 }),
     joiningPortCode: varchar('joining_port_code', { length: 30 }),
     workCountryCode: varchar('work_country_code', { length: 8 }).default('VN').notNull(),
     workRegionCode: varchar('work_region_code', { length: 30 }).default('VIETNAM').notNull(),
@@ -388,9 +390,20 @@ export const jobPosts = pgTable(
     contractToleranceText: varchar('contract_tolerance_text', { length: 100 })
       .default('6 tháng (±1)')
       .notNull(),
+    vacanciesCount: integer('vacancies_count').default(1).notNull(),
     minDwt: integer('min_dwt'),
     minEngineKw: integer('min_engine_kw'),
     minRankExperienceMonths: integer('min_rank_experience_months').default(6).notNull(),
+    minVesselTypeExperienceMonths: integer('min_vessel_type_experience_months')
+      .default(0)
+      .notNull(),
+    maxAge: integer('max_age'),
+    minMarlinsScore: integer('min_marlins_score'),
+    visaRequirement: varchar('visa_requirement', { length: 40 }).default('NONE').notNull(),
+    cargoGearOrEngineReqVi: varchar('cargo_gear_or_engine_req_vi', { length: 240 }),
+    onboardInternet: varchar('onboard_internet', { length: 30 })
+      .default('LIMITED_QUOTA')
+      .notNull(),
     acceptsNewOrCadet: boolean('accepts_new_or_cadet').default(false).notNull(),
     englishRequirementVi: varchar('english_requirement_vi', { length: 240 })
       .default('Giao tiếp hàng hải cơ bản')

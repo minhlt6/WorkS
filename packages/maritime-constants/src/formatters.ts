@@ -2,29 +2,44 @@ import type { AppLanguage } from './i18n/types';
 import { MARITIME_RANKS, RouteScope } from './ranks';
 import { VESSEL_TYPES } from './vessels';
 
+export type WageUnit = 'PER_MONTH' | 'PER_DAY';
+
 export function formatMaritimeSalary(
   min: number,
   max: number | null | undefined,
   currency: 'VND' | 'USD',
   lang: AppLanguage = 'vi',
+  wageUnit: WageUnit = 'PER_MONTH',
 ): string {
+  const isDay = wageUnit === 'PER_DAY';
+
   if (currency === 'USD') {
     const minStr = Math.round(min).toLocaleString('en-US');
     const hasMax = Boolean(max && max > min);
     const maxStr = hasMax ? Math.round(max!).toLocaleString('en-US') : '';
 
     switch (lang) {
-      case 'en':
-        return hasMax ? `${minStr} - ${maxStr} USD/mo` : `From ${minStr} USD/mo`;
-      case 'zh':
-        return hasMax ? `${minStr} - ${maxStr} USD/月` : `${minStr} USD/月起`;
-      case 'ja':
-        return hasMax ? `${minStr} - ${maxStr} USD/月` : `${minStr} USD/月〜`;
-      case 'ko':
-        return hasMax ? `${minStr} - ${maxStr} USD/월` : `${minStr} USD/월~`;
+      case 'en': {
+        const unit = isDay ? 'USD/day' : 'USD/mo';
+        return hasMax ? `${minStr} - ${maxStr} ${unit}` : `From ${minStr} ${unit}`;
+      }
+      case 'zh': {
+        const unit = isDay ? 'USD/天' : 'USD/月';
+        return hasMax ? `${minStr} - ${maxStr} ${unit}` : `${minStr} ${unit}起`;
+      }
+      case 'ja': {
+        const unit = isDay ? 'USD/日' : 'USD/月';
+        return hasMax ? `${minStr} - ${maxStr} ${unit}` : `${minStr} ${unit}〜`;
+      }
+      case 'ko': {
+        const unit = isDay ? 'USD/일' : 'USD/월';
+        return hasMax ? `${minStr} - ${maxStr} ${unit}` : `${minStr} ${unit}~`;
+      }
       case 'vi':
-      default:
-        return hasMax ? `${minStr} - ${maxStr} USD/tháng` : `Từ ${minStr} USD/tháng`;
+      default: {
+        const unit = isDay ? 'USD/ngày' : 'USD/tháng';
+        return hasMax ? `${minStr} - ${maxStr} ${unit}` : `Từ ${minStr} ${unit}`;
+      }
     }
   }
 
@@ -36,17 +51,27 @@ export function formatMaritimeSalary(
   const maxM = hasMax ? toMillions(max!) : 0;
 
   switch (lang) {
-    case 'en':
-      return hasMax ? `${minM}M - ${maxM}M VND/mo` : `From ${minM}M VND/mo`;
-    case 'zh':
-      return hasMax ? `${minM}M - ${maxM}M 越南盾/月` : `${minM}M 越南盾/月起`;
-    case 'ja':
-      return hasMax ? `${minM}M - ${maxM}M VND/月` : `${minM}M VND/月〜`;
-    case 'ko':
-      return hasMax ? `${minM}M - ${maxM}M VND/월` : `${minM}M VND/월~`;
+    case 'en': {
+      const unit = isDay ? 'VND/day' : 'VND/mo';
+      return hasMax ? `${minM}M - ${maxM}M ${unit}` : `From ${minM}M ${unit}`;
+    }
+    case 'zh': {
+      const unit = isDay ? '越南盾/天' : '越南盾/月';
+      return hasMax ? `${minM}M - ${maxM}M ${unit}` : `${minM}M ${unit}起`;
+    }
+    case 'ja': {
+      const unit = isDay ? 'VND/日' : 'VND/月';
+      return hasMax ? `${minM}M - ${maxM}M ${unit}` : `${minM}M ${unit}〜`;
+    }
+    case 'ko': {
+      const unit = isDay ? 'VND/일' : 'VND/월';
+      return hasMax ? `${minM}M - ${maxM}M ${unit}` : `${minM}M ${unit}~`;
+    }
     case 'vi':
-    default:
-      return hasMax ? `${minM} - ${maxM} Triệu VNĐ/tháng` : `Từ ${minM} Triệu VNĐ/tháng`;
+    default: {
+      const unit = isDay ? 'Triệu VNĐ/ngày' : 'Triệu VNĐ/tháng';
+      return hasMax ? `${minM} - ${maxM} ${unit}` : `Từ ${minM} ${unit}`;
+    }
   }
 }
 
@@ -245,9 +270,24 @@ export function getRecommendedCertsForJob(
     }
   }
 
+  if (rank?.code === 'CHIEF_COOK') {
+    certs.add('MLC_SHIPS_COOK');
+  }
+
+  if (rank?.code === 'DPO') {
+    certs.add('DP_NI_CERTIFICATE');
+    certs.add('OFFSHORE_BOSIET_HUET');
+  } else if (vesselTypeCode === 'OFFSHORE_VESSEL') {
+    certs.add('OFFSHORE_BOSIET_HUET');
+  }
+
+  if (rank?.code === 'ETO' && routeScope !== 'DOMESTIC_VRSB') {
+    certs.add('STCW_HIGH_VOLTAGE');
+  }
+
   if (vessel?.requiresTankerEndorsement) {
     certs.add('STCW_TANKER_BASIC');
-    if (rank?.isOfficer) {
+    if (rank?.isOfficer || rank?.code === 'PUMPMAN') {
       certs.add('STCW_TANKER_ADVANCED');
     }
   }

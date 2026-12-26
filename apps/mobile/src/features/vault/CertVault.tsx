@@ -265,7 +265,7 @@ export function CertVault({ onNotice }: { onNotice: (text: string) => void }) {
                   {i > 0 && <Divider />}
                   <View style={{ paddingVertical: 12, gap: space.sm }}>
                     <Row gap={space.md} wrap>
-                      <View style={{ flex: 1, minWidth: 200, gap: 2 }}>
+                      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, gap: 2 }}>
                         <T variant="strong">{name}</T>
                         <T variant="small" tone="inkMuted">
                           {fmt(t.certSubLine, {
@@ -376,7 +376,7 @@ export function CertVault({ onNotice }: { onNotice: (text: string) => void }) {
               <View key={v.id}>
                 {i > 0 && <Divider />}
                 <Row gap={space.md} wrap style={{ paddingVertical: 12 }}>
-                  <View style={{ flex: 1, minWidth: 200, gap: 2 }}>
+                  <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, gap: 2 }}>
                     <T variant="strong">{v.vesselName}</T>
                     <T variant="small" tone="inkMuted">
                       {`${getRankName(v.rankCode, language, { withShortCode: true })} • ${getVesselTypeName(v.vesselTypeCode, language, { short: true })} • ${v.dwt.toLocaleString()} DWT`}
@@ -423,7 +423,7 @@ export function CertVault({ onNotice }: { onNotice: (text: string) => void }) {
                   <View key={g.id}>
                     {i > 0 && <Divider />}
                     <Row wrap gap={space.md} style={{ paddingVertical: 10 }}>
-                      <View style={{ flex: 1, minWidth: 200, gap: 2 }}>
+                      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, gap: 2 }}>
                         <T variant="strong">{g.companyName ?? g.companyId}</T>
                         <T variant="small" tone="inkMuted">
                           {`${m5('grantedVia')}: ${g.grantedVia} • ${new Date(g.createdAt).toLocaleDateString(langOption.htmlLang)}`}

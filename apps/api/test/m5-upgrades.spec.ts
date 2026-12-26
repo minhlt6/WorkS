@@ -704,4 +704,67 @@ describe('M5 Upgrades: 3-Way Offline Sync, Dual-Endpoint S3, CV Extract, Honest 
     expect(page3.body.items[0].body).toBe('Tin nhắn phân trang số 1');
     expect(page3.body.hasMore).toBe(false);
   });
+
+  it('supports expanded maritime positions, tiered STCW certificates, Day Rate wages & screening requirements', async () => {
+    const employerLogin = await request(app.getHttpServer()).post('/api/v1/auth/login').send({
+      identifier: 'crewing@donghaishipping.vn',
+      password: 'Employer@123456',
+    });
+    const employerToken = employerLogin.body.accessToken as string;
+
+    const createRes = await request(app.getHttpServer())
+      .post('/api/v1/jobs')
+      .set('Authorization', `Bearer ${employerToken}`)
+      .send({
+        rankCode: 'DPO',
+        vesselTypeCode: 'OFFSHORE_VESSEL',
+        routeScope: 'INTERNATIONAL',
+        routeLabelVi: 'Vũng Tàu - Biển Đông (Offshore DP2)',
+        salaryMin: 280,
+        salaryMax: 340,
+        currency: 'USD',
+        wageUnit: 'PER_DAY',
+        victuallingAllowanceText: '15 USD/ngày',
+        rejoiningBonusText: 'Xoay ca 6 tuần on / 6 tuần off + thưởng tái ký',
+        joiningPortCode: 'VN_CMT',
+        estimatedSignOnDate: '2027-08-10',
+        contractMonths: 2,
+        contractToleranceText: 'Xoay ca 6 tuần on / 6 tuần off',
+        vacanciesCount: 2,
+        minRankExperienceMonths: 18,
+        minVesselTypeExperienceMonths: 24,
+        maxAge: 50,
+        minMarlinsScore: 80,
+        visaRequirement: 'US_C1D_PREFERRED',
+        cargoGearOrEngineReqVi: 'Kongsberg K-Pos DP2 & 1500h DP logbook',
+        onboardInternet: 'STARLINK_FREE',
+        requiredCertCodes: [
+          'SEAMAN_BOOK',
+          'COC_DECK_OPER_500GT',
+          'DP_NI_CERTIFICATE',
+          'OFFSHORE_BOSIET_HUET',
+        ],
+        descriptionVi: 'Tuyển 02 Sĩ quan Định vị động DPO vận hành tàu AHTS DP2 ngoài khơi.',
+      });
+
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.rankCode).toBe('DPO');
+    expect(createRes.body.wageUnit).toBe('PER_DAY');
+    expect(createRes.body.vacanciesCount).toBe(2);
+    expect(createRes.body.minVesselTypeExperienceMonths).toBe(24);
+    expect(createRes.body.maxAge).toBe(50);
+    expect(createRes.body.minMarlinsScore).toBe(80);
+    expect(createRes.body.visaRequirement).toBe('US_C1D_PREFERRED');
+    expect(createRes.body.onboardInternet).toBe('STARLINK_FREE');
+    expect(createRes.body.cargoGearOrEngineReqVi).toContain('Kongsberg K-Pos DP2');
+
+    // Search by technical gear keyword ("Kongsberg") finds the newly posted job
+    const searchRes = await request(app.getHttpServer()).get(
+      '/api/v1/jobs?q=Kongsberg&rankCode=DPO',
+    );
+    expect(searchRes.status).toBe(200);
+    expect(
+      (searchRes.body.items as Array<{ id: string }>).some((j) => j.id === createRes.body.id),
+    ).toBe(true);
+  });
 });

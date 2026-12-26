@@ -67,6 +67,20 @@ export const VESSEL_TYPES: readonly VesselTypeDefinition[] = [
     typicalRoute: 'BOTH',
   },
   {
+    code: 'RO_RO_CAR_CARRIER',
+    nameVi: 'Tàu Ro-Ro / Chở ô tô (PCC / PCTC)',
+    nameEn: 'Ro-Ro / Car Carrier (PCC/PCTC)',
+    requiresTankerEndorsement: false,
+    typicalRoute: 'INTERNATIONAL',
+  },
+  {
+    code: 'REEFER_VESSEL',
+    nameVi: 'Tàu hàng đông lạnh (Reefer Vessel)',
+    nameEn: 'Refrigerated Cargo / Reefer Vessel',
+    requiresTankerEndorsement: false,
+    typicalRoute: 'INTERNATIONAL',
+  },
+  {
     code: 'PASSENGER_CRUISE',
     nameVi: 'Tàu khách / Tàu du lịch biển',
     nameEn: 'Passenger / Cruise Vessel',
@@ -79,6 +93,13 @@ export const VESSEL_TYPES: readonly VesselTypeDefinition[] = [
     nameEn: 'River-Sea Coastal Vessel (VR-SB)',
     requiresTankerEndorsement: false,
     typicalRoute: 'DOMESTIC_VRSB',
+  },
+  {
+    code: 'DREDGER_CONSTRUCTION',
+    nameVi: 'Tàu công trình / Tàu nạo vét',
+    nameEn: 'Dredger / Marine Construction Vessel',
+    requiresTankerEndorsement: false,
+    typicalRoute: 'BOTH',
   },
   {
     code: 'TUG_BARGE',

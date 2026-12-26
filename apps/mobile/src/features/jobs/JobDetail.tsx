@@ -10,9 +10,11 @@ import {
   getCountryName,
   getCrewNationalityLabel,
   getLifecycleDictionary,
+  getOnboardInternetLabel,
   getPortName,
   getRankName,
   getVesselTypeName,
+  getVisaRequirementLabel,
   localizeFlagState,
   localizeJobContent,
   type QualificationMatchResult,
@@ -36,6 +38,7 @@ import {
   Row,
   space,
   T,
+  useScreenSize,
 } from '../../ui';
 import { MlcReportDialog, ReviewsListDialog } from '../trust/TrustDialogs';
 import { ApplyDialog } from './ApplyDialog';
@@ -49,6 +52,7 @@ export function JobDetail({
   match?: QualificationMatchResult | null;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { compact } = useScreenSize();
   const role = useAuthStore((s) => s.user?.role);
   const isSaved = useSeafarerStore((s) => s.savedJobIds.includes(job.id));
   const toggleSavedJob = useSeafarerStore((s) => s.toggleSavedJob);
@@ -66,13 +70,14 @@ export function JobDetail({
   const loc = localizeJobContent(job, language);
   const joining = formatJoiningCountdown(job.estimatedSignOnDate, language);
   const v = job.vessel;
+  const vacancies = job.vacanciesCount ?? 1;
 
   const facts: [string, string][] = [
     [
       t.specPortDateLabel,
       `${getPortName(job.joiningPortCode, language)}, ${getCountryName(job.workCountryCode, language)} • ${job.estimatedSignOnDate}`,
     ],
-    [t.specRouteEnglishLabel, [loc.routeLabel, loc.englishRequirement].filter(Boolean).join(' • ')],
+    [t.specRouteEnglishLabel, loc.routeLabel || '—'],
     [t.specVesselNameLabel, v ? `${v.name} (${v.imoOrVrNumber})` : t.specVesselFallback],
     [
       v ? t.specVesselTypeFlagLabel : dict.webAdmin.colPositionVessel,
@@ -86,6 +91,37 @@ export function JobDetail({
         : fmt(t.specMinDwtPrefix, { dwt: (job.minDwt ?? 0).toLocaleString() }),
     ],
     [t.specEngineLabel, v ? `${v.mainEngineMake} • ${v.engineKw.toLocaleString()} kW` : t.specEngineFallback],
+    [m5('internetOnboardLabel'), getOnboardInternetLabel(job.onboardInternet, language, false)],
+  ];
+
+  const screeningFacts: [string, string][] = [
+    [
+      m5('rankExpLabel'),
+      job.acceptsNewOrCadet && job.minRankExperienceMonths <= 0
+        ? m5('openToNewRank')
+        : fmt(m5('monthsMinFmt'), { months: job.minRankExperienceMonths }) +
+          (job.acceptsNewOrCadet ? ` (${m5('openToNewRank')})` : ''),
+    ],
+    [
+      m5('vesselExpLabel'),
+      (job.minVesselTypeExperienceMonths ?? 0) > 0
+        ? fmt(m5('monthsMinFmt'), { months: job.minVesselTypeExperienceMonths ?? 0 })
+        : m5('notRequiredSpecific'),
+    ],
+    [
+      m5('maxAgeLabel'),
+      job.maxAge ? fmt(m5('maxAgeFmt'), { age: job.maxAge }) : m5('ageFlexible'),
+    ],
+    [
+      m5('marlinsScoreLabel'),
+      [
+        job.minMarlinsScore ? `Marlins >= ${job.minMarlinsScore}%` : null,
+        loc.englishRequirement,
+      ]
+        .filter(Boolean)
+        .join(' • ') || '—',
+    ],
+    [m5('visaReqLabel'), getVisaRequirementLabel(job.visaRequirement, language, false)],
   ];
 
   return (
@@ -110,37 +146,57 @@ export function JobDetail({
         </Row>
       </View>
 
-      <Row wrap gap={space.xl} style={{ alignItems: 'flex-start' }}>
-        <View style={{ flexGrow: 1, flexBasis: 230, gap: 2 }}>
+      <Row wrap gap={compact ? space.md : space.xl} style={{ alignItems: 'flex-start' }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: compact ? '100%' : 240, minWidth: 0, gap: 3 }}>
           <T variant="small" tone="inkMuted">
             {t.salaryAndVictuallingLabel}
           </T>
           <T variant="h1" tone="primary">
-            {formatMaritimeSalary(job.salaryMin, job.salaryMax, job.currency, language)}
+            {formatMaritimeSalary(
+              job.salaryMin,
+              job.salaryMax,
+              job.currency,
+              language,
+              job.wageUnit ?? 'PER_MONTH',
+            )}
           </T>
           {loc.victuallingAllowance ? (
             <T variant="small" tone="inkSoft">{`${t.mealAllowancePrefix}: ${loc.victuallingAllowance}`}</T>
           ) : null}
+          {job.rejoiningBonusText ? (
+            <T variant="small" tone="ok">{`${m5('rejoiningBonusLabel')}: ${job.rejoiningBonusText}`}</T>
+          ) : null}
         </View>
+        <Fact
+          label={m5('vacanciesLabel')}
+          value={fmt(m5('vacanciesValueFmt'), { count: vacancies })}
+          style={{ flexGrow: compact ? 1 : 0, flexBasis: compact ? '44%' : 105, minWidth: 0 }}
+        />
         <Fact
           label={clean(dict.webAdmin.colApplicants)}
           value={String(job.appliedCount)}
-          style={{ minWidth: 80 }}
+          style={{ flexGrow: compact ? 1 : 0, flexBasis: compact ? '44%' : 80, minWidth: 0 }}
         />
-        <Fact label={dict.employer.contractMonthsLabel} value={loc.contractTolerance} style={{ minWidth: 110 }} />
+        <Fact
+          label={dict.employer.contractMonthsLabel}
+          value={loc.contractTolerance}
+          style={{ flexGrow: compact ? 1 : 0, flexBasis: compact ? '100%' : 120, minWidth: 0 }}
+        />
       </Row>
 
-      <Row wrap>
+      <Row wrap gap={space.sm}>
         {!role && (
           <Button
-            size="lg"
+            full={compact}
+            size={compact ? 'md' : 'lg'}
             label={`${dict.header.login} • ${clean(t.applyPrimaryBtn)}`}
             onPress={() => router.push('/login')}
           />
         )}
         {isSeafarer && (
           <Button
-            size="lg"
+            full={compact}
+            size={compact ? 'md' : 'lg'}
             label={clean(submitted ? t.reapplyPrimaryBtn : t.applyPrimaryBtn)}
             onPress={() => setApplying(true)}
           />
@@ -148,7 +204,7 @@ export function JobDetail({
         {isSeafarer && (
           <Button
             kind="secondary"
-            size="lg"
+            size={compact ? 'md' : 'lg'}
             icon="bookmark"
             label={clean(isSaved ? t.savedBtn : t.saveJobBtn)}
             onPress={() => toggleSavedJob(job.id)}
@@ -157,7 +213,7 @@ export function JobDetail({
         {role && (
           <Button
             kind="secondary"
-            size="lg"
+            size={compact ? 'md' : 'lg'}
             icon="phone"
             label={t.contactCrewingBtn}
             onPress={() => setShowContact((x) => !x)}
@@ -165,7 +221,7 @@ export function JobDetail({
         )}
         <Button
           kind="ghost"
-          size="lg"
+          size={compact ? 'md' : 'lg'}
           icon="star"
           label={`${m5('reviewsTitle')} (${job.company.rating.toFixed(1)} ★)`}
           onPress={() => setReviewsOpen(true)}
@@ -173,7 +229,7 @@ export function JobDetail({
         {role && (
           <Button
             kind="ghost"
-            size="lg"
+            size={compact ? 'md' : 'lg'}
             icon="flag"
             label={life.reportMlcBtn}
             onPress={() => setReportingMlc(true)}
@@ -208,11 +264,53 @@ export function JobDetail({
       {isSeafarer && match && <MatchSection job={job} match={match} />}
 
       <Section title={t.specSectionHeading}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.lg }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: compact ? space.md : space.lg, minWidth: 0 }}>
           {facts.map(([label, value]) => (
-            <Fact key={label} label={label} value={value} style={{ flexGrow: 1, flexBasis: 240 }} />
+            <Fact
+              key={label}
+              label={label}
+              value={value}
+              style={{ flexGrow: 1, flexShrink: 1, flexBasis: compact ? '100%' : 220, minWidth: 0 }}
+            />
           ))}
         </View>
+      </Section>
+
+      <Section title={m5('screeningSectionHeading')}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: compact ? space.md : space.lg, minWidth: 0 }}>
+          {screeningFacts.map(([label, value]) => (
+            <Fact
+              key={label}
+              label={label}
+              value={value}
+              style={{ flexGrow: 1, flexShrink: 1, flexBasis: compact ? '100%' : 220, minWidth: 0 }}
+            />
+          ))}
+        </View>
+        {job.cargoGearOrEngineReqVi ? (
+          <View
+            style={{
+              padding: space.md,
+              borderRadius: 10,
+              backgroundColor: color.sunken,
+              borderWidth: 1,
+              borderColor: color.line,
+              gap: 4,
+            }}
+          >
+            <T variant="label" tone="inkMuted">
+              {m5('gearEngineReqLabel')}
+            </T>
+            <T variant="strong">{job.cargoGearOrEngineReqVi}</T>
+          </View>
+        ) : null}
+        {!isSeafarer && job.requiredCertCodes.length > 0 && (
+          <Row wrap gap={6}>
+            {job.requiredCertCodes.map((code) => (
+              <Badge key={code} label={getCertificateName(code, language)} />
+            ))}
+          </Row>
+        )}
       </Section>
 
       <Section title={fmt(t.responsibilitiesHeading, { rank: getRankName(job.rankCode, language) })}>
@@ -291,8 +389,8 @@ function MatchSection({ job, match }: { job: MaritimeJobListingDto; match: Quali
           return (
             <View key={code}>
               {i > 0 && <Divider />}
-              <Row gap={space.md} style={{ paddingVertical: 10 }}>
-                <View style={{ flex: 1 }}>
+              <Row wrap gap={space.sm} style={{ paddingVertical: 10 }}>
+                <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0 }}>
                   <T weight={500}>{getCertificateName(code, language)}</T>
                   <T variant="small" tone="inkMuted">
                     {CERTIFICATE_TYPES.find((c) => c.code === code)?.stcwRef ?? code}

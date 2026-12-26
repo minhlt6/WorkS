@@ -25,11 +25,13 @@ import {
   space,
   T,
   useCopy,
+  useScreenSize,
 } from '../../ui';
 
 const MEMBER_ROLES: readonly CompanyMemberRole[] = ['OWNER', 'RECRUITER', 'VIEWER'];
 
 export function MembersQuota() {
+  const { compact } = useScreenSize();
   const userId = useAuthStore((s) => s.user?.id);
   const queryClient = useQueryClient();
   const { language, dict } = useI18n();
@@ -142,7 +144,7 @@ export function MembersQuota() {
         {feedback && <Notice tone={feedback.tone}>{feedback.text}</Notice>}
 
         <Row wrap gap={space.md} style={{ alignItems: 'flex-end' }}>
-          <Field label={m5('emailLabel')} style={{ flexGrow: 1, flexBasis: 240 }}>
+          <Field label={m5('emailLabel')} style={{ flexGrow: 1, flexBasis: 200, minWidth: 0 }}>
             <Input
               autoCapitalize="none"
               keyboardType="email-address"
@@ -151,7 +153,10 @@ export function MembersQuota() {
               placeholder={m5('memberEmailPlaceholder')}
             />
           </Field>
-          <Field label={life.memberRoleLabel} style={{ width: 170 }}>
+          <Field
+            label={life.memberRoleLabel}
+            style={{ width: compact ? '100%' : 170, maxWidth: '100%', minWidth: 0 }}
+          >
             <Select
               label={life.memberRoleLabel}
               value={inviteRole}
@@ -160,6 +165,7 @@ export function MembersQuota() {
             />
           </Field>
           <Button
+            full={compact}
             loading={inviteMutation.isPending}
             disabled={!inviteEmail.includes('@')}
             label={c('add')}
@@ -182,13 +188,13 @@ export function MembersQuota() {
               <View key={member.id}>
                 {idx > 0 && <Divider />}
                 <Row wrap gap={space.md} style={{ paddingVertical: 12 }}>
-                  <View style={{ flex: 1, minWidth: 200, gap: 2 }}>
+                  <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, gap: 2 }}>
                     <T variant="strong">{member.fullName}</T>
                     <T variant="small" tone="inkMuted">
                       {`${member.email}${member.phone ? ` • ${member.phone}` : ''}`}
                     </T>
                   </View>
-                  <View style={{ width: 160 }}>
+                  <View style={{ width: compact ? '100%' : 160, maxWidth: '100%', minWidth: 0, flexShrink: 1 }}>
                     <Select
                       label={life.memberRoleLabel}
                       value={member.memberRole}

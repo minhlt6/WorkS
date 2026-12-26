@@ -11,8 +11,11 @@ import {
   CrewNationalityModeSchema,
   CurrencyCodeSchema,
   JobStatusSchema,
+  OnboardInternetSchema,
   RouteScopeSchema,
   VerificationStatusSchema,
+  VisaRequirementSchema,
+  WageUnitSchema,
 } from './enums';
 import type { InterviewDto, JobOfferDto } from './lifecycle.schema';
 import { AttachedCvSnapshotSchema, type SeaServiceLogDto } from './maritime.schema';
@@ -122,7 +125,9 @@ export interface MaritimeJobListingDto {
   salaryMin: number;
   salaryMax: number | null;
   currency: 'VND' | 'USD';
+  wageUnit?: z.infer<typeof WageUnitSchema>;
   victuallingAllowanceText: string;
+  rejoiningBonusText?: string | null;
   joiningPortCode: string;
   workCountryCode: string;
   workRegionCode: string;
@@ -130,9 +135,16 @@ export interface MaritimeJobListingDto {
   estimatedSignOnDate: string;
   contractMonths: number;
   contractToleranceText: string;
+  vacanciesCount?: number;
   minDwt: number | null;
   minEngineKw: number | null;
   minRankExperienceMonths: number;
+  minVesselTypeExperienceMonths?: number;
+  maxAge?: number | null;
+  minMarlinsScore?: number | null;
+  visaRequirement?: z.infer<typeof VisaRequirementSchema>;
+  cargoGearOrEngineReqVi?: string | null;
+  onboardInternet?: z.infer<typeof OnboardInternetSchema>;
   acceptsNewOrCadet: boolean;
   englishRequirementVi: string;
   isUrgent: boolean;
@@ -346,19 +358,29 @@ export const PublishJobWizardSchema = z.object({
   vesselTypeCode: z.string().min(2),
   routeScope: RouteScopeSchema,
   routeLabelVi: z.string().trim().min(2).default('Tuyến Nội địa / Châu Á'),
-  // Chuẩn hóa: Nếu USD thì nhập USD/tháng (VD: 6500); nếu VND thì nhập theo đơn vị đồng đầy đủ (VD: 18000000)
+  // Chuẩn hóa: Nếu USD thì nhập USD/tháng hoặc USD/ngày; nếu VND thì nhập theo đơn vị đồng đầy đủ (VD: 18000000)
   salaryMin: z.number().int().positive('Vui lòng nhập mức lương tối thiểu'),
   salaryMax: z.number().int().positive().nullable().optional(),
   currency: CurrencyCodeSchema,
+  wageUnit: WageUnitSchema.default('PER_MONTH'),
   victuallingAllowanceText: z.string().trim().default('10 USD/ngày (hoặc 130.000đ/ngày)'),
+  rejoiningBonusText: z.string().trim().max(160).nullable().optional(),
   joiningPortCode: z.string().min(2),
   workCountryCode: z.string().min(2).optional(),
   crewNationalityMode: CrewNationalityModeSchema.optional(),
   estimatedSignOnDate: z.string().min(8),
   contractMonths: z.number().int().min(1).max(36).default(6),
+  contractToleranceText: z.string().trim().max(100).optional(),
+  vacanciesCount: z.number().int().min(1).max(50).default(1),
   minDwt: z.number().int().nonnegative().nullable().optional(),
   minEngineKw: z.number().int().nonnegative().nullable().optional(),
   minRankExperienceMonths: z.number().int().nonnegative().default(6),
+  minVesselTypeExperienceMonths: z.number().int().nonnegative().default(0),
+  maxAge: z.number().int().min(18).max(70).nullable().optional(),
+  minMarlinsScore: z.number().int().min(0).max(100).nullable().optional(),
+  visaRequirement: VisaRequirementSchema.default('NONE'),
+  cargoGearOrEngineReqVi: z.string().trim().max(240).nullable().optional(),
+  onboardInternet: OnboardInternetSchema.default('LIMITED_QUOTA'),
   acceptsNewOrCadet: z.boolean().default(false),
   englishRequirementVi: z.string().trim().default('Giao tiếp hàng hải cơ bản'),
   isUrgent: z.boolean().default(false),
@@ -381,15 +403,25 @@ export const UpdateJobPostSchema = z.object({
   salaryMin: z.number().int().positive().optional(),
   salaryMax: z.number().int().positive().nullable().optional(),
   currency: CurrencyCodeSchema.optional(),
+  wageUnit: WageUnitSchema.optional(),
   victuallingAllowanceText: z.string().trim().max(120).optional(),
+  rejoiningBonusText: z.string().trim().max(160).nullable().optional(),
   joiningPortCode: z.string().min(2).max(30).optional(),
   workCountryCode: z.string().min(2).max(8).optional(),
   crewNationalityMode: CrewNationalityModeSchema.optional(),
   estimatedSignOnDate: z.string().min(8).optional(),
   contractMonths: z.number().int().min(1).max(36).optional(),
+  contractToleranceText: z.string().trim().max(100).optional(),
+  vacanciesCount: z.number().int().min(1).max(50).optional(),
   minDwt: z.number().int().nonnegative().nullable().optional(),
   minEngineKw: z.number().int().nonnegative().nullable().optional(),
   minRankExperienceMonths: z.number().int().nonnegative().optional(),
+  minVesselTypeExperienceMonths: z.number().int().nonnegative().optional(),
+  maxAge: z.number().int().min(18).max(70).nullable().optional(),
+  minMarlinsScore: z.number().int().min(0).max(100).nullable().optional(),
+  visaRequirement: VisaRequirementSchema.optional(),
+  cargoGearOrEngineReqVi: z.string().trim().max(240).nullable().optional(),
+  onboardInternet: OnboardInternetSchema.optional(),
   acceptsNewOrCadet: z.boolean().optional(),
   englishRequirementVi: z.string().trim().max(240).optional(),
   isUrgent: z.boolean().optional(),

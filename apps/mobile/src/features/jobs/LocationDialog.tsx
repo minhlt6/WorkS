@@ -245,7 +245,10 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 const styles = StyleSheet.create({
   country: {
     flexGrow: 1,
-    flexBasis: 220,
+    flexShrink: 1,
+    flexBasis: 200,
+    minWidth: 0,
+    maxWidth: '100%',
     gap: 2,
     padding: space.md,
     borderWidth: 1,

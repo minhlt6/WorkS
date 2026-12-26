@@ -31,9 +31,10 @@ export function Dialog({
   const insets = useSafeAreaInsets();
   const { dict } = useI18n();
   const sheet = win.width < bp.tablet;
+  const padH = sheet ? space.lg : space.xl;
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={[styles.root, sheet ? { justifyContent: 'flex-end' } : { padding: space.xl }]}>
+      <View style={[styles.root, sheet ? { justifyContent: 'flex-end' } : { padding: space.lg }]}>
         <Pressable
           accessibilityLabel={dict.header.close}
           tabIndex={-1}
@@ -58,8 +59,8 @@ export function Dialog({
               : { width: '100%', maxWidth: width, maxHeight: win.height - 48 },
           ]}
         >
-          <Row style={styles.head} gap={space.md}>
-            <View style={{ flex: 1, gap: 2 }}>
+          <Row style={[styles.head, { paddingHorizontal: padH }]} gap={space.md}>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <T variant="h2">{title}</T>
               {sub ? (
                 <T variant="small" tone="inkMuted">
@@ -69,15 +70,21 @@ export function Dialog({
             </View>
             <IconButton icon="x" label={dict.header.close} onPress={onClose} />
           </Row>
-          {toolbar ? <View style={styles.toolbar}>{toolbar}</View> : null}
+          {toolbar ? (
+            <View style={[styles.toolbar, { paddingHorizontal: padH }]}>{toolbar}</View>
+          ) : null}
           <ScrollView
             style={{ flexShrink: 1 }}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={padded ? { padding: space.xl, gap: space.xl } : undefined}
+            contentContainerStyle={
+              padded
+                ? { padding: sheet ? space.lg : space.xl, gap: sheet ? space.lg : space.xl }
+                : undefined
+            }
           >
             {children}
           </ScrollView>
-          {footer ? <View style={styles.foot}>{footer}</View> : null}
+          {footer ? <View style={[styles.foot, { paddingHorizontal: padH }]}>{footer}</View> : null}
         </View>
       </View>
     </Modal>

@@ -314,7 +314,7 @@ export function SyncConflictDialog({
                           {getFieldLabel(diff.field, isVi)}
                         </T>
                         <Row wrap gap={space.md} style={{ alignItems: 'flex-start' }}>
-                          <View style={{ flex: 1, minWidth: 200, gap: 2 }}>
+                          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, gap: 2 }}>
                             <T variant="tiny" tone="primary">
                               {isVi ? 'Bản trên máy này' : 'This device'}
                             </T>
@@ -322,7 +322,7 @@ export function SyncConflictDialog({
                               {formatConflictValue(diff.field, diff.clientValue, language, isVi)}
                             </T>
                           </View>
-                          <View style={{ flex: 1, minWidth: 200, gap: 2 }}>
+                          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, gap: 2 }}>
                             <T variant="tiny" tone="sand">
                               {isVi ? 'Bản trên máy chủ' : 'Server version'}
                             </T>

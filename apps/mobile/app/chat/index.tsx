@@ -87,7 +87,7 @@ function ChatInbox() {
                 <Row wrap gap={space.md} style={{ paddingVertical: 12 }}>
                   <Tap
                     onPress={() => router.push(`/chat/${thread.id}` as never)}
-                    style={{ flex: 1, minWidth: 220, gap: 3 }}
+                    style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, gap: 3 }}
                   >
                     <Row gap={space.sm}>
                       <T variant="h3">{peerName}</T>

@@ -77,6 +77,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const desktop = width >= bp.desktop;
+  const compact = width < bp.compact;
+  const ultraCompact = width < 390;
+  const tightDesktop = desktop && width < 1180;
   const pathname = usePathname();
   const items = useNavItems();
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -105,15 +108,32 @@ export function AppShell({ children }: { children: ReactNode }) {
   const rankShort = MARITIME_RANKS.find((r) => r.code === rankCode)?.shortCode;
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.canvas }}>
-      <View role="banner" style={[styles.bar, { paddingTop: insets.top, height: 60 + insets.top }]}>
-        <Tap accessibilityLabel={BRAND_CONFIG.appName} onPress={() => go('/')} style={styles.brand}>
+    <View style={{ flex: 1, minWidth: 0, width: '100%', backgroundColor: color.canvas }}>
+      <View
+        role="banner"
+        style={[
+          styles.bar,
+          {
+            paddingTop: insets.top,
+            height: (compact ? 54 : 60) + insets.top,
+            paddingHorizontal: compact ? space.md : space.lg,
+            gap: compact ? space.sm : space.md,
+          },
+        ]}
+      >
+        <Tap
+          accessibilityLabel={BRAND_CONFIG.appName}
+          onPress={() => go('/')}
+          style={[styles.brand, { flexShrink: 1, minWidth: 0 }]}
+        >
           <View style={styles.mark}>
             <Icon name="anchor" size={17} tone="onDark" />
           </View>
-          <T variant="h2" weight={700}>
-            {BRAND_CONFIG.shortName}
-          </T>
+          {(!ultraCompact || !user) && (
+            <T variant={compact ? 'h3' : 'h2'} weight={700} numberOfLines={1}>
+              {BRAND_CONFIG.shortName}
+            </T>
+          )}
         </Tap>
 
         {desktop ? (
@@ -128,11 +148,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                   onPress={() => go(item.href)}
                   style={({ hovered }) => [
                     styles.navItem,
+                    tightDesktop && { paddingHorizontal: 10 },
                     hovered && !on && { backgroundColor: color.sunken },
                     on && { backgroundColor: color.shoal },
                   ]}
                 >
-                  <T weight={on ? 600 : 500} tone={on ? 'primary' : 'inkSoft'}>
+                  <T weight={on ? 600 : 500} tone={on ? 'primary' : 'inkSoft'} numberOfLines={1}>
                     {item.label}
                   </T>
                   <CountBadge value={item.badge} />
@@ -141,11 +162,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </View>
         ) : (
-          <View style={{ flex: 1 }} />
+          <View style={{ flex: 1, minWidth: 4 }} />
         )}
 
-        <Row gap={space.sm}>
-          {isHydrated && user?.role === 'SEAFARER' && desktop && (
+        <Row gap={compact ? 4 : space.sm} style={{ flexShrink: 0 }}>
+          {isHydrated && user?.role === 'SEAFARER' && desktop && !tightDesktop && (
             <Tap
               accessibilityLabel={isAvailable ? dict.header.readyToJoin : dict.header.onBoard}
               onPress={() => go('/vault')}
@@ -194,12 +215,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             testID="language-switcher-trigger"
             accessibilityLabel={`${dict.header.languageModalTitle}: ${langOption.nativeName}`}
             onPress={() => setLangOpen(true)}
-            style={({ hovered }) => [styles.lang, hovered && { backgroundColor: color.sunken }]}
+            style={({ hovered }) => [
+              styles.lang,
+              compact && { paddingHorizontal: 7 },
+              hovered && { backgroundColor: color.sunken },
+            ]}
           >
             <Icon name="globe" />
-            <T variant="label" tone="inkSoft">
-              {langOption.shortLabel}
-            </T>
+            {(!compact || !user) && (
+              <T variant="label" tone="inkSoft">
+                {langOption.shortLabel}
+              </T>
+            )}
           </Tap>
           {isHydrated && user ? (
             desktop ? (
@@ -219,7 +246,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Row>
       </View>
 
-      <View role="main" style={{ flex: 1, minHeight: 0 }}>
+      <View role="main" style={{ flex: 1, minHeight: 0, minWidth: 0, width: '100%', overflow: 'hidden' }}>
         {children}
       </View>
 
@@ -313,10 +340,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: color.primary,
   },
-  nav: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: space.sm },
+  nav: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: space.xs },
   navItem: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
+    minWidth: 0,
     gap: 6,
     height: 38,
     paddingHorizontal: 14,
@@ -359,5 +388,13 @@ const styles = StyleSheet.create({
     top: -4,
     right: -4,
   },
-  bottomItem: { flex: 1, height: 58, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4 },
+  bottomItem: {
+    flex: 1,
+    minWidth: 0,
+    height: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 4,
+  },
 });

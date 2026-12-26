@@ -56,7 +56,9 @@ interface SearchPanelProps {
 }
 
 export function SearchPanel(p: SearchPanelProps) {
-  const desktop = useWindowDimensions().width >= bp.desktop;
+  const winWidth = useWindowDimensions().width;
+  const desktop = winWidth >= bp.desktop;
+  const compact = winWidth < bp.compact;
   const { language, dict, extra } = useI18n();
   const labels = getCompactFilterLabels(language);
   const c = useCopy();
@@ -121,39 +123,118 @@ export function SearchPanel(p: SearchPanelProps) {
   const routeToggle = (scope: string) => p.onFilters({ routeScope: f.routeScope === scope ? 'ALL' : scope });
 
   return (
-    <View style={{ gap: space.md, zIndex: 10 }}>
-      <View style={[styles.bar, !desktop && { flexDirection: 'column', alignItems: 'stretch' }]}>
-        <View style={[styles.segment, desktop && { flex: 1.3 }]}>
-          <Icon name="search" size={18} />
-          <Input
-            bare
-            accessibilityLabel={c('suggestions')}
-            style={{ flex: 1, minWidth: 0 }}
-            value={p.keyword}
-            onChangeText={p.onKeyword}
-            placeholder={extra.heroConsole.positionPlaceholder}
-            returnKeyType="search"
-            onSubmitEditing={() => submit()}
-            onFocus={() => {
-              if (blurTimer.current) clearTimeout(blurTimer.current);
-              setSuggestOpen(true);
-            }}
-            onBlur={() => {
-              blurTimer.current = setTimeout(() => setSuggestOpen(false), 180);
-            }}
-          />
-          {p.keyword !== '' && <IconButton icon="x" label={c('remove')} onPress={() => p.onKeyword('')} />}
+    <View style={{ gap: space.md, zIndex: 10, minWidth: 0, maxWidth: '100%' }}>
+      <View
+        style={[
+          styles.bar,
+          !desktop && { flexDirection: 'column', alignItems: 'stretch' },
+        ]}
+      >
+        <View style={[{ position: 'relative', zIndex: 20, minWidth: 0 }, desktop && { flex: 1.3 }]}>
+          <View style={[styles.segment, compact && { minHeight: 48, paddingLeft: 12 }]}>
+            <Icon name="search" size={18} />
+            <Input
+              bare
+              accessibilityLabel={c('suggestions')}
+              style={{ flex: 1, minWidth: 0 }}
+              value={p.keyword}
+              onChangeText={p.onKeyword}
+              placeholder={extra.heroConsole.positionPlaceholder}
+              returnKeyType="search"
+              onSubmitEditing={() => submit()}
+              onFocus={() => {
+                if (blurTimer.current) clearTimeout(blurTimer.current);
+                setSuggestOpen(true);
+              }}
+              onBlur={() => {
+                blurTimer.current = setTimeout(() => setSuggestOpen(false), 180);
+              }}
+            />
+            {p.keyword !== '' && (
+              <IconButton icon="x" label={c('remove')} onPress={() => p.onKeyword('')} />
+            )}
+          </View>
+
+          {suggestOpen && hasSuggestions && (
+            <View
+              style={[
+                styles.suggest,
+                elevation,
+                desktop && { right: undefined, width: 460, maxWidth: '100%' },
+              ]}
+            >
+              {p.recentSearches.length > 0 && (
+                <View style={{ gap: 2 }}>
+                  <Row style={{ justifyContent: 'space-between', paddingLeft: 10 }} wrap>
+                    <T variant="label" tone="inkMuted">
+                      {c('recentSearches')}
+                    </T>
+                    <Button
+                      kind="ghost"
+                      size="sm"
+                      label={extra.heroConsole.clearHistoryLink}
+                      onPress={p.onClearRecents}
+                    />
+                  </Row>
+                  {p.recentSearches.slice(0, 4).map((item) => (
+                    <Row key={item.id}>
+                      <SuggestRow
+                        icon="clock"
+                        label={clean(localizeRecentSearchItem(item, language).label)}
+                        onPress={() => {
+                          setSuggestOpen(false);
+                          p.onApplyRecent(item);
+                        }}
+                      />
+                      <IconButton icon="x" label={c('remove')} onPress={() => p.onRemoveRecent(item.id)} />
+                    </Row>
+                  ))}
+                </View>
+              )}
+              {suggestions.ranks.length + suggestions.vessels.length > 0 && (
+                <View style={{ gap: 2 }}>
+                  <T variant="label" tone="inkMuted" style={{ paddingLeft: 10, paddingVertical: 6 }}>
+                    {c('suggestions')}
+                  </T>
+                  {suggestions.ranks.map((r) => (
+                    <SuggestRow
+                      key={r.code}
+                      icon="user"
+                      label={getRankName(r.code, language, { withShortCode: true })}
+                      onPress={() => pick({ department: r.department, rankCode: r.code })}
+                    />
+                  ))}
+                  {suggestions.vessels.map((v) => (
+                    <SuggestRow
+                      key={v.code}
+                      icon="anchor"
+                      label={getVesselTypeName(v.code, language)}
+                      onPress={() => pick({ vesselTypeCode: v.code })}
+                    />
+                  ))}
+                </View>
+              )}
+            </View>
+          )}
         </View>
 
         <View style={desktop ? styles.vRule : styles.hRule} />
 
-        <View style={[styles.segment, desktop && { flex: 1 }]}>
+        <View
+          style={[
+            styles.segment,
+            compact && { minHeight: 48, paddingLeft: 12, paddingVertical: 6, flexWrap: 'wrap' },
+            desktop && { flex: 1, minWidth: 0 },
+          ]}
+        >
           <Icon name="map-pin" size={18} />
-          {p.workplaceLabel && <Chip selected label={p.workplaceLabel} onRemove={p.onClearWorkplace} />}
+          {p.workplaceLabel && (
+            <Chip selected label={p.workplaceLabel} onRemove={p.onClearWorkplace} />
+          )}
           <Input
             bare
             accessibilityLabel={extra.locationModal.title}
-            style={{ flex: 1, minWidth: 0 }}
+            style={{ flex: 1, minWidth: 96 }}
             value={p.locationQuery}
             onChangeText={p.onLocationQuery}
             placeholder={
@@ -173,64 +254,14 @@ export function SearchPanel(p: SearchPanelProps) {
         </View>
 
         <View style={{ padding: 6 }}>
-          <Button size="lg" label={labels.searchBtnShort} testID="hero-search-submit" onPress={() => submit()} />
+          <Button
+            full={!desktop}
+            size={compact ? 'md' : 'lg'}
+            label={labels.searchBtnShort}
+            testID="hero-search-submit"
+            onPress={() => submit()}
+          />
         </View>
-
-        {suggestOpen && hasSuggestions && (
-          <View style={[styles.suggest, elevation, desktop && { right: undefined, width: 480 }]}>
-            {p.recentSearches.length > 0 && (
-              <View style={{ gap: 2 }}>
-                <Row style={{ justifyContent: 'space-between', paddingLeft: 10 }}>
-                  <T variant="label" tone="inkMuted">
-                    {c('recentSearches')}
-                  </T>
-                  <Button
-                    kind="ghost"
-                    size="sm"
-                    label={extra.heroConsole.clearHistoryLink}
-                    onPress={p.onClearRecents}
-                  />
-                </Row>
-                {p.recentSearches.slice(0, 4).map((item) => (
-                  <Row key={item.id}>
-                    <SuggestRow
-                      icon="clock"
-                      label={clean(localizeRecentSearchItem(item, language).label)}
-                      onPress={() => {
-                        setSuggestOpen(false);
-                        p.onApplyRecent(item);
-                      }}
-                    />
-                    <IconButton icon="x" label={c('remove')} onPress={() => p.onRemoveRecent(item.id)} />
-                  </Row>
-                ))}
-              </View>
-            )}
-            {suggestions.ranks.length + suggestions.vessels.length > 0 && (
-              <View style={{ gap: 2 }}>
-                <T variant="label" tone="inkMuted" style={{ paddingLeft: 10, paddingVertical: 6 }}>
-                  {c('suggestions')}
-                </T>
-                {suggestions.ranks.map((r) => (
-                  <SuggestRow
-                    key={r.code}
-                    icon="user"
-                    label={getRankName(r.code, language, { withShortCode: true })}
-                    onPress={() => pick({ department: r.department, rankCode: r.code })}
-                  />
-                ))}
-                {suggestions.vessels.map((v) => (
-                  <SuggestRow
-                    key={v.code}
-                    icon="anchor"
-                    label={getVesselTypeName(v.code, language)}
-                    onPress={() => pick({ vesselTypeCode: v.code })}
-                  />
-                ))}
-              </View>
-            )}
-          </View>
-        )}
       </View>
 
       <Row wrap style={{ zIndex: -1 }}>
@@ -312,14 +343,14 @@ export function SearchPanel(p: SearchPanelProps) {
               />
             </Field>
           </Row>
-          <Row wrap style={{ justifyContent: 'space-between' }}>
+          <Row wrap gap={space.sm} style={{ justifyContent: 'space-between' }}>
             <Checkbox
               label={clean(extra.heroConsole.openGlobalQuickChip)}
               checked={f.openGlobalOnly}
               onToggle={() => p.onFilters({ openGlobalOnly: !f.openGlobalOnly })}
-              style={{ minWidth: 200 }}
+              style={{ flexShrink: 1, minWidth: 0 }}
             />
-            <Row>
+            <Row wrap gap={space.sm}>
               <Button
                 kind="ghost"
                 label={j.resetFilters}
@@ -358,17 +389,28 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
+    minWidth: 0,
+    maxWidth: '100%',
     backgroundColor: color.surface,
     borderWidth: 1,
     borderColor: color.lineStrong,
     borderRadius: radius.lg,
   },
-  segment: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingLeft: 16, paddingRight: 8 },
+  segment: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minWidth: 0,
+    gap: 10,
+    minHeight: 54,
+    paddingLeft: 16,
+    paddingRight: 8,
+  },
   vRule: { width: 1, height: 28, backgroundColor: color.line },
   hRule: { height: 1, backgroundColor: color.line },
   suggest: {
     position: 'absolute',
-    top: 62,
+    top: '100%',
+    marginTop: 4,
     left: 0,
     right: 0,
     zIndex: 30,
@@ -381,6 +423,7 @@ const styles = StyleSheet.create({
   },
   suggestRow: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -390,6 +433,8 @@ const styles = StyleSheet.create({
   },
   advanced: {
     gap: space.lg,
+    minWidth: 0,
+    maxWidth: '100%',
     padding: space.lg,
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -397,5 +442,5 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
     zIndex: -2,
   },
-  advField: { flexGrow: 1, flexBasis: 210 },
+  advField: { flexGrow: 1, flexShrink: 1, flexBasis: 190, minWidth: 0 },
 });

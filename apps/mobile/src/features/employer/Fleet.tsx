@@ -79,13 +79,13 @@ export function Fleet({ fleet, loading }: { fleet: VesselSpecDto[]; loading: boo
               {i > 0 && <Divider />}
               <View style={{ paddingVertical: space.lg, gap: space.md }}>
                 <Row wrap gap={space.sm} style={{ justifyContent: 'space-between' }}>
-                  <View style={{ flex: 1, minWidth: 200 }}>
+                  <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0 }}>
                     <T variant="h3">{v.name}</T>
                     <T variant="small" tone="inkMuted">
                       {`${v.imoOrVrNumber} • ${getVesselTypeName(v.vesselTypeCode, language)}`}
                     </T>
                   </View>
-                  <Row gap={space.sm}>
+                  <Row wrap gap={space.sm}>
                     <Button
                       kind="secondary"
                       size="sm"

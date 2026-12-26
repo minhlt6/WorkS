@@ -94,7 +94,9 @@ const RANK_EXTRA_NAMES: Record<string, { zh: string; ja: string; ko: string }> =
   CHIEF_OFFICER: { zh: '大副', ja: '一等航海士', ko: '1등항해사' },
   SECOND_OFFICER: { zh: '二副', ja: '二等航海士', ko: '2등항해사' },
   THIRD_OFFICER: { zh: '三副', ja: '三等航海士', ko: '3등항해사' },
+  DPO: { zh: '动力定位船员 (DPO)', ja: 'ダイナミックポジショニング士官 (DPO)', ko: '동적위치제어사관 (DPO)' },
   BOSUN: { zh: '水手长', ja: '甲板長 (ボースン)', ko: '갑판장 (보슨)' },
+  PUMPMAN: { zh: '泵匠 (油轮/化学品船)', ja: 'ポンプマン', ko: '펌프맨' },
   ABLE_SEAMAN: { zh: '高级水手 (AB)', ja: '甲板手 (AB)', ko: '숙련갑판원 (AB)' },
   ORDINARY_SEAMAN: { zh: '普通水手 (OS)', ja: '甲板員 (OS)', ko: '보통갑판원 (OS)' },
   DECK_CADET: { zh: '甲板实习生', ja: '航海実習生', ko: '항해실습생' },
@@ -102,13 +104,17 @@ const RANK_EXTRA_NAMES: Record<string, { zh: string; ja: string; ko: string }> =
   SECOND_ENGINEER: { zh: '大管轮', ja: '一等機関士', ko: '1등기관사' },
   THIRD_ENGINEER: { zh: '二管轮', ja: '二等機関士', ko: '2등기관사' },
   FOURTH_ENGINEER: { zh: '三管轮', ja: '三等機関士', ko: '3등기관사' },
+  CARGO_ENGINEER: { zh: '货物工程师 / 燃气工程师', ja: 'カーゴ・ガスエンジニア', ko: '카고 / 가스 엔지니어' },
+  REEFER_ENGINEER: { zh: '冷藏工程师 / 冷藏工', ja: 'リーファーエンジニア', ko: '리퍼 엔지니어 (냉동기)' },
   FITTER: { zh: '机工长 / 铜匠焊工', ja: '操機長 / フィッター', ko: '조기장 / 용접사' },
   OILER: { zh: '值班机工 (Oiler)', ja: '操機手 (オイラー)', ko: '조기수 (오일러)' },
   WIPER: { zh: '见习机工 (Wiper)', ja: '機関員 (ワイパー)', ko: '기관원 (와이퍼)' },
   ENGINE_CADET: { zh: '轮机实习生', ja: '機関実習生', ko: '기관실습생' },
   ETO: { zh: '电子电气员 (ETO)', ja: '電子電気士官 (ETO)', ko: '전자전기사관 (ETO)' },
   ETR: { zh: '电机员 (ETR)', ja: '電気部員 (ETR)', ko: '전기원 (ETR)' },
+  ELECTRO_CADET: { zh: '电机实习生', ja: '電気電子実習生', ko: '전자전기실습생' },
   CHIEF_COOK: { zh: '大厨 (船舶厨师长)', ja: '司厨長 (チーフコック)', ko: '조리장' },
+  SECOND_COOK: { zh: '二厨 / 船上厨师', ja: '調理師 (セカンドコック)', ko: '조리사 (세컨드쿡)' },
   MESSMAN: { zh: '服务员', ja: '司厨員 (メスマン)', ko: '조리원 (메스맨)' },
 };
 
@@ -120,8 +126,11 @@ const VESSEL_EXTRA_NAMES: Record<string, { zh: string; ja: string; ko: string }>
   CHEMICAL_TANKER: { zh: '化学品船', ja: 'ケミカルタンカー', ko: '케미컬 탱커' },
   LPG_LNG_CARRIER: { zh: '液化气船 (LPG/LNG)', ja: 'LPG / LNG ガス運搬船', ko: 'LPG / LNG 가스운반선' },
   OFFSHORE_VESSEL: { zh: '海工辅助船 (AHTS/PSV)', ja: 'オフショア支援船 (AHTS/PSV)', ko: '해양플랜트 지원선 (AHTS/PSV)' },
+  RO_RO_CAR_CARRIER: { zh: '滚装船 / 汽车运输船 (PCC/PCTC)', ja: '自動車運搬船 / Ro-Ro船 (PCC/PCTC)', ko: '자동차운반선 / 로로선 (PCC/PCTC)' },
+  REEFER_VESSEL: { zh: '冷藏运输船 (Reefer)', ja: '冷凍・冷蔵運搬船 (リーファー)', ko: '냉동운반선 (리퍼선)' },
   PASSENGER_CRUISE: { zh: '客轮 / 邮轮', ja: '旅客船・クルーズ船', ko: '여객선 / 크루즈선' },
   VRSB_COASTAL: { zh: '江海直达沿海船 (VR-SB)', ja: '河川・沿海兼用船 (VR-SB)', ko: '연안·하천 겸용선 (VR-SB)' },
+  DREDGER_CONSTRUCTION: { zh: '工程船 / 挖泥船', ja: '浚渫船・海洋作業船', ko: '준설선 / 해양공사선' },
   TUG_BARGE: { zh: '拖轮 / 自航驳船', ja: 'タグボート / 自航バージ', ko: '예인선 / 자항바지선' },
 };
 
@@ -156,9 +165,21 @@ const CERT_EXTRA_NAMES: Record<string, { zh: string; ja: string; ko: string }> =
   PASSPORT: { zh: '普通护照 (Passport)', ja: 'パスポート (旅券)', ko: '여권 (Passport)' },
   NATIONAL_ID: { zh: '公民身份证 (ID Card)', ja: '国民身分証明書 (ID)', ko: '주민등록증 / 신분증' },
   US_VISA_C1D: { zh: '美国船员过境签证 (US Visa C1/D)', ja: '米国船員ビザ (US Visa C1/D)', ko: '미국 선원 비자 (US Visa C1/D)' },
+  SCHENGEN_MCV_VISA: { zh: '申根船员签证 / 澳大利亚海员签证 (MCV)', ja: 'シェンゲン船員ビザ / 豪州MCVビザ', ko: '솅겐 선원비자 / 호주 MCV 비자' },
+  FLAG_STATE_ENDORSEMENT: { zh: '船旗国签注认可证书 (Flag Endorsement)', ja: '旗国承認状 (Flag Endorsement / COR)', ko: '기국 면허인정서 (Flag Endorsement)' },
   COC_STCW_OFFICER: { zh: '海船高级船员适任证书 (STCW CoC)', ja: '海技免状 (STCW 士官 CoC)', ko: '해기사 면허증 (STCW 사관 CoC)' },
+  COC_DECK_MGMT_3000GT: { zh: '甲板管理级适任证书 (>= 3,000 GT)', ja: '船長・一等航海士免状 (>= 3,000 GT)', ko: '선장/1항사 해기사면허 (>= 3,000 GT)' },
+  COC_DECK_MGMT_500_3000GT: { zh: '甲板管理级适任证书 (500-3,000 GT)', ja: '船長・一等航海士免状 (500-3,000 GT)', ko: '선장/1항사 해기사면허 (500-3,000 GT)' },
+  COC_DECK_OPER_500GT: { zh: '甲板值班驾驶员适任证书 (>= 500 GT)', ja: '航海当直士官免状 (STCW II/1)', ko: '항해당직사관 면허 (STCW II/1)' },
+  COC_ENGINE_MGMT_3000KW: { zh: '轮机管理级适任证书 (>= 3,000 kW)', ja: '機関長・一等機関士免状 (>= 3,000 kW)', ko: '기관장/1기사 해기사면허 (>= 3,000 kW)' },
+  COC_ENGINE_MGMT_750_3000KW: { zh: '轮机管理级适任证书 (750-3,000 kW)', ja: '機関長・一等機関士免状 (750-3,000 kW)', ko: '기관장/1기사 해기사면허 (750-3,000 kW)' },
+  COC_ENGINE_OPER_750KW: { zh: '轮机值班轮机员适任证书 (>= 750 kW)', ja: '機関当直士官免状 (STCW III/1)', ko: '기관당직사관 면허 (STCW III/1)' },
+  COC_ETO_III6: { zh: '电子电气员适任证书 (STCW III/6)', ja: '電子電気士官適任証書 (STCW III/6)', ko: '전자전기사관 면허 (STCW III/6)' },
   COP_STCW_RATING: { zh: '值班水手 / 值班机工适任证书 (CoP)', ja: '当直部員・熟練部員証明書 (CoP)', ko: '당직부원 / 숙련부원 자격증 (CoP)' },
+  COP_ABLE_SEAFARER_DECK_II5: { zh: '高级值班水手适任证书 (STCW II/5)', ja: '有能甲板部員証明書 (STCW II/5)', ko: '숙련갑판원 자격증 (STCW II/5)' },
+  COP_ABLE_SEAFARER_ENGINE_III5: { zh: '高级值班机工适任证书 (STCW III/5)', ja: '有能機関部員証明書 (STCW III/5)', ko: '숙련기관원 자격증 (STCW III/5)' },
   COC_DOMESTIC_VRSB: { zh: '内河 / 沿海江海船适任证书 (VR-SB)', ja: '内航・VR-SB 海技免状', ko: '내항 / 연안 VR-SB 해기사 면허' },
+  MLC_SHIPS_COOK: { zh: '海船船员厨师资格证书 (MLC 3.2)', ja: '船舶料理士資格証明書 (MLC 3.2)', ko: '선박조리사 자격증 (MLC 3.2)' },
   STCW_BST: { zh: '基本安全培训合格证 (BST)', ja: '基本訓練証明書 (BST)', ko: '기초안전교육 이수증 (BST)' },
   STCW_PSCRB: { zh: '精通救生艇筏和救助艇 (PSCRB)', ja: '救命艇手適任証書 (PSCRB)', ko: '구명정수 자격증 (PSCRB)' },
   STCW_AFF: { zh: '高级消防培训合格证 (AFF)', ja: '上級消火訓練証明書 (AFF)', ko: '상급소화교육 이수증 (AFF)' },
@@ -168,7 +189,12 @@ const CERT_EXTRA_NAMES: Record<string, { zh: string; ja: string; ko: string }> =
   STCW_GMDSS: { zh: '全球海上遇险与安全系统通用操作员 (GMDSS)', ja: 'GMDSS 一般無線通信士 (GOC)', ko: 'GMDSS 일반무선통신사 (GOC)' },
   STCW_TANKER_BASIC: { zh: '油船/化学品船/液化气船基本培训 (Basic Tanker)', ja: 'タンカー基本訓練 (Basic Tanker)', ko: '탱커 기초교육 (Basic Tanker)' },
   STCW_TANKER_ADVANCED: { zh: '油船/化学品船/液化气船高级培训 (Advanced Tanker)', ja: 'タンカー上級訓練 (Advanced Tanker)', ko: '탱커 상급교육 (Advanced Tanker)' },
+  STCW_IGF_DUAL_FUEL: { zh: '使用气体或低闪点燃料船舶培训 (IGF Code)', ja: 'IGFコード低引火点燃料船訓練', ko: 'IGF 코드 가스연료추진선 교육' },
+  STCW_HIGH_VOLTAGE: { zh: '船舶高压电操作与安全证书 (>1000V)', ja: '船舶高電圧安全操作訓練 (>1000V)', ko: '선박 고전압 안전운용 자격 (>1000V)' },
+  DP_NI_CERTIFICATE: { zh: '英国航海学会动力定位证书 (NI DP)', ja: 'NI ダイナミックポジショニング証書 (DP)', ko: 'NI 동적위치제어 자격증 (DP)' },
+  OFFSHORE_BOSIET_HUET: { zh: '海上石油平台救生及直升机水下逃生 (BOSIET)', ja: 'オフショア安全・ヘリ脱出訓練 (BOSIET)', ko: '해양플랜트 기초안전 및 헬기탈출 (BOSIET)' },
   MEDICAL_FITNESS_MLC: { zh: '海员健康证明 (MLC 2006)', ja: '船員健康証明書 (MLC 2006)', ko: '선원 건강진단서 (MLC 2006)' },
+  PEME_PI_CLUB: { zh: '保赔协会指定上船前体检 (P&I PEME)', ja: 'P&Iクラブ指定乗船前健康診断 (PEME)', ko: 'P&I 클럽 지정 승선전 건강검진 (PEME)' },
   YELLOW_FEVER_VACCINE: { zh: '国际预防接种证书 (黄热病)', ja: '国際予防接種証明書 (黄熱病)', ko: '국제예방접종증명서 (황열병)' },
   MARLINS_ENGLISH: { zh: '海事英语证书 (Marlins / CES)', ja: '海事英語検定 (Marlins / CES)', ko: '해사영어 자격증 (Marlins / CES)' },
 };
@@ -915,4 +941,187 @@ export function getMlcReportReasonLabel(reason: string, lang: AppLanguage): stri
 
 export function getMlcReportStatusLabel(status: string, lang: AppLanguage): string {
   return MLC_REPORT_STATUS_LABELS[status]?.[lang] ?? status;
+}
+
+export type VisaRequirementMode =
+  | 'NONE'
+  | 'US_C1D_REQUIRED'
+  | 'US_C1D_PREFERRED'
+  | 'SCHENGEN_SUPPORTED'
+  | 'MCV_AUSTRALIA_SUPPORTED';
+
+export type OnboardInternetMode =
+  | 'STARLINK_FREE'
+  | 'LIMITED_QUOTA'
+  | 'PORT_4G_COASTAL'
+  | 'NO_WIFI';
+
+const VISA_REQUIREMENT_LABELS: Record<VisaRequirementMode, { full: LocalizedMap; short: LocalizedMap }> = {
+  NONE: {
+    full: {
+      vi: 'Không yêu cầu Visa có sẵn',
+      en: 'No pre-existing visa required',
+      zh: '无需预先持有签证',
+      ja: '事前ビザ不要',
+      ko: '사전 비자 불필요',
+    },
+    short: {
+      vi: 'Không yêu cầu Visa',
+      en: 'No Visa Req.',
+      zh: '无需签证',
+      ja: 'ビザ不要',
+      ko: '비자 불필요',
+    },
+  },
+  US_C1D_REQUIRED: {
+    full: {
+      vi: 'Bắt buộc có sẵn US Visa C1/D còn hạn',
+      en: 'Valid US Visa C1/D mandatory',
+      zh: '必须持有有效美国船员签证 C1/D',
+      ja: '有効な米国ビザ C1/D 必須',
+      ko: '유효한 미국 비자 C1/D 필수',
+    },
+    short: {
+      vi: 'Bắt buộc US C1/D',
+      en: 'US C1/D Req.',
+      zh: '需美签 C1/D',
+      ja: '米国C1/D必須',
+      ko: '미국 C1/D 필수',
+    },
+  },
+  US_C1D_PREFERRED: {
+    full: {
+      vi: 'Ưu tiên có US Visa C1/D (Công ty hỗ trợ gia hạn)',
+      en: 'US Visa C1/D preferred (renewal supported)',
+      zh: '优先考虑持有美签 C1/D（公司协助办理）',
+      ja: '米国C1/D優遇（取得支援あり）',
+      ko: '미국 C1/D 우대 (발급 지원)',
+    },
+    short: {
+      vi: 'Ưu tiên US C1/D',
+      en: 'US C1/D Pref.',
+      zh: '美签 C1/D 优先',
+      ja: 'C1/D優遇',
+      ko: 'C1/D 우대',
+    },
+  },
+  SCHENGEN_SUPPORTED: {
+    full: {
+      vi: 'Hỗ trợ trọn gói thư mời & thủ tục Visa Schengen Châu Âu',
+      en: 'Full Schengen seafarer visa sponsorship provided',
+      zh: '公司全额协助办理欧洲申根船员签证',
+      ja: 'シェンゲン船員ビザ取得フルサポート',
+      ko: '유럽 솅겐 선원비자 전액 지원',
+    },
+    short: {
+      vi: 'Hỗ trợ Visa Schengen',
+      en: 'Schengen Visa Sponsored',
+      zh: '协助申根签证',
+      ja: 'シェンゲン支援',
+      ko: '솅겐비자 지원',
+    },
+  },
+  MCV_AUSTRALIA_SUPPORTED: {
+    full: {
+      vi: 'Hỗ trợ 100% thủ tục Visa Thuyền viên Úc (MCV 988)',
+      en: '100% Australia Maritime Crew Visa (MCV 988) sponsorship',
+      zh: '100% 协助办理澳大利亚海员签证 (MCV 988)',
+      ja: '豪州船員ビザ (MCV 988) 手続100%支援',
+      ko: '호주 선원비자 (MCV 988) 100% 지원',
+    },
+    short: {
+      vi: 'Hỗ trợ Visa MCV Úc',
+      en: 'AU MCV Sponsored',
+      zh: '协助澳洲MCV',
+      ja: '豪州MCV支援',
+      ko: '호주 MCV 지원',
+    },
+  },
+};
+
+const ONBOARD_INTERNET_LABELS: Record<OnboardInternetMode, { full: LocalizedMap; short: LocalizedMap }> = {
+  STARLINK_FREE: {
+    full: {
+      vi: 'Wi-Fi vệ tinh Starlink miễn phí tốc độ cao',
+      en: 'Free high-speed Starlink satellite Wi-Fi',
+      zh: '免费高速 Starlink 卫星 Wi-Fi',
+      ja: '無料高速 Starlink 衛星Wi-Fi完備',
+      ko: '무료 고속 Starlink 위성 Wi-Fi 제공',
+    },
+    short: {
+      vi: 'Wi-Fi Starlink',
+      en: 'Free Starlink',
+      zh: '免费 Starlink',
+      ja: '無料Starlink',
+      ko: '무료 Starlink',
+    },
+  },
+  LIMITED_QUOTA: {
+    full: {
+      vi: 'Internet vệ tinh cấp định mức dung lượng hàng tháng',
+      en: 'Satellite Wi-Fi with monthly crew data allowance',
+      zh: '提供每月定量卫星网络流量',
+      ja: '月間データ枠付き衛星インターネット',
+      ko: '월간 데이터 제공 위성 인터넷',
+    },
+    short: {
+      vi: 'Wi-Fi vệ tinh định mức',
+      en: 'Satellite Wi-Fi',
+      zh: '定量卫星Wi-Fi',
+      ja: '衛星Wi-Fiあり',
+      ko: '위성 Wi-Fi',
+    },
+  },
+  PORT_4G_COASTAL: {
+    full: {
+      vi: 'Tuyến ven bờ / nội địa luôn có sóng 4G/5G ổn định',
+      en: 'Coastal / domestic route with continuous 4G/5G coverage',
+      zh: '沿海/内贸航线全程稳定 4G/5G 信号',
+      ja: '沿岸・内航ルート（常時4G/5G圏内）',
+      ko: '연안/내항 항로 상시 4G/5G 수신',
+    },
+    short: {
+      vi: 'Sóng 4G/5G ven bờ',
+      en: 'Coastal 4G/5G',
+      zh: '沿海4G/5G',
+      ja: '沿岸4G/5G',
+      ko: '연안 4G/5G',
+    },
+  },
+  NO_WIFI: {
+    full: {
+      vi: 'Liên lạc email vệ tinh chung (chưa lắp Wi-Fi cá nhân)',
+      en: 'Shared satellite email only (no personal Wi-Fi)',
+      zh: '仅提供船上公共卫星邮件（无个人Wi-Fi）',
+      ja: '共有衛星メールのみ（個人Wi-Fiなし）',
+      ko: '공용 위성 이메일만 제공',
+    },
+    short: {
+      vi: 'Email vệ tinh',
+      en: 'Sat Email Only',
+      zh: '卫星邮件',
+      ja: '衛星メール',
+      ko: '위성 이메일',
+    },
+  },
+};
+
+export function getVisaRequirementLabel(
+  mode: string | null | undefined,
+  lang: AppLanguage,
+  short = false,
+): string {
+  const key = (mode ?? 'NONE') as VisaRequirementMode;
+  const entry = VISA_REQUIREMENT_LABELS[key] ?? VISA_REQUIREMENT_LABELS.NONE;
+  return short ? entry.short[lang] : entry.full[lang];
+}
+
+export function getOnboardInternetLabel(
+  mode: string | null | undefined,
+  lang: AppLanguage,
+  short = false,
+): string {
+  const key = (mode ?? 'LIMITED_QUOTA') as OnboardInternetMode;
+  const entry = ONBOARD_INTERNET_LABELS[key] ?? ONBOARD_INTERNET_LABELS.LIMITED_QUOTA;
+  return short ? entry.short[lang] : entry.full[lang];
 }

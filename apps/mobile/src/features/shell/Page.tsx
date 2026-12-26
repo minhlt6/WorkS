@@ -16,23 +16,26 @@ export function Page({
   children: ReactNode;
   maxWidth?: number;
 }) {
-  const wide = useWindowDimensions().width >= bp.tablet;
+  const { width } = useWindowDimensions();
+  const compact = width < bp.compact;
+  const wide = width >= bp.tablet;
   return (
-    <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ flex: 1, width: '100%' }} keyboardShouldPersistTaps="handled">
       <View
         style={{
           width: '100%',
+          minWidth: 0,
           maxWidth,
           alignSelf: 'center',
-          paddingHorizontal: wide ? space.xl : space.lg,
-          paddingTop: wide ? space.xxl : space.xl,
-          paddingBottom: 64,
-          gap: space.xl,
+          paddingHorizontal: compact ? space.md : wide ? space.xl : space.lg,
+          paddingTop: compact ? space.lg : wide ? space.xxl : space.xl,
+          paddingBottom: compact ? 44 : 64,
+          gap: compact ? space.lg : space.xl,
         }}
       >
         {title ? (
-          <Row wrap gap={space.lg} style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-            <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 280, gap: 4 }}>
+          <Row wrap gap={space.md} style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+            <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0, gap: 4 }}>
               <T variant="h1">{title}</T>
               {sub ? (
                 <T tone="inkMuted" style={{ maxWidth: 680 }}>
@@ -40,7 +43,7 @@ export function Page({
                 </T>
               ) : null}
             </View>
-            {action}
+            {action ? <View style={{ maxWidth: '100%', flexShrink: 1 }}>{action}</View> : null}
           </Row>
         ) : null}
         {children}

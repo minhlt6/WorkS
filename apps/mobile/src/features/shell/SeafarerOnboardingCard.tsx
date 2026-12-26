@@ -161,7 +161,10 @@ export function SeafarerOnboardingCard() {
             onPress={() => router.push(step.href as never)}
             style={({ hovered, pressed }) => ({
               flexGrow: 1,
-              flexBasis: 260,
+              flexShrink: 1,
+              flexBasis: 220,
+              minWidth: 0,
+              maxWidth: '100%',
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',

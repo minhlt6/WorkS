@@ -288,7 +288,9 @@ CREATE TABLE IF NOT EXISTS job_posts (
   salary_min integer NOT NULL,
   salary_max integer,
   currency currency_code NOT NULL DEFAULT 'VND',
+  wage_unit varchar(20) NOT NULL DEFAULT 'PER_MONTH',
   victualling_allowance_text varchar(120) NOT NULL DEFAULT '10 USD/ngày (hoặc 130.000đ/ngày)',
+  rejoining_bonus_text varchar(160),
   joining_port_code varchar(30),
   work_country_code varchar(8) NOT NULL DEFAULT 'VN',
   work_region_code varchar(30) NOT NULL DEFAULT 'VIETNAM',
@@ -296,9 +298,16 @@ CREATE TABLE IF NOT EXISTS job_posts (
   estimated_sign_on_date date,
   contract_months integer NOT NULL DEFAULT 6,
   contract_tolerance_text varchar(100) NOT NULL DEFAULT '6 tháng (±1)',
+  vacancies_count integer NOT NULL DEFAULT 1,
   min_dwt integer,
   min_engine_kw integer,
   min_rank_experience_months integer NOT NULL DEFAULT 6,
+  min_vessel_type_experience_months integer NOT NULL DEFAULT 0,
+  max_age integer,
+  min_marlins_score integer,
+  visa_requirement varchar(40) NOT NULL DEFAULT 'NONE',
+  cargo_gear_or_engine_req_vi varchar(240),
+  onboard_internet varchar(30) NOT NULL DEFAULT 'LIMITED_QUOTA',
   accepts_new_or_cadet boolean NOT NULL DEFAULT false,
   english_requirement_vi varchar(240) NOT NULL DEFAULT 'Giao tiếp hàng hải cơ bản',
   is_urgent boolean NOT NULL DEFAULT false,
@@ -313,11 +322,20 @@ CREATE TABLE IF NOT EXISTS job_posts (
 );
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS department varchar(20) NOT NULL DEFAULT 'DECK';
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS route_label_vi varchar(240) NOT NULL DEFAULT 'Tuyến Nội địa / Châu Á';
+ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS wage_unit varchar(20) NOT NULL DEFAULT 'PER_MONTH';
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS victualling_allowance_text varchar(120) NOT NULL DEFAULT '10 USD/ngày (hoặc 130.000đ/ngày)';
+ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS rejoining_bonus_text varchar(160);
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS work_country_code varchar(8) NOT NULL DEFAULT 'VN';
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS work_region_code varchar(30) NOT NULL DEFAULT 'VIETNAM';
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS crew_nationality_mode varchar(30) NOT NULL DEFAULT 'VIETNAM_CREW';
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS contract_tolerance_text varchar(100) NOT NULL DEFAULT '6 tháng (±1)';
+ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS vacancies_count integer NOT NULL DEFAULT 1;
+ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS min_vessel_type_experience_months integer NOT NULL DEFAULT 0;
+ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS max_age integer;
+ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS min_marlins_score integer;
+ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS visa_requirement varchar(40) NOT NULL DEFAULT 'NONE';
+ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS cargo_gear_or_engine_req_vi varchar(240);
+ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS onboard_internet varchar(30) NOT NULL DEFAULT 'LIMITED_QUOTA';
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS accepts_new_or_cadet boolean NOT NULL DEFAULT false;
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS english_requirement_vi varchar(240) NOT NULL DEFAULT 'Giao tiếp hàng hải cơ bản';
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS highlights_vi jsonb NOT NULL DEFAULT '[]'::jsonb;

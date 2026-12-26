@@ -30,6 +30,26 @@ export type CrewNationalityMode = z.infer<typeof CrewNationalityModeSchema>;
 export const CurrencyCodeSchema = z.enum(['VND', 'USD']);
 export type CurrencyCode = z.infer<typeof CurrencyCodeSchema>;
 
+export const WageUnitSchema = z.enum(['PER_MONTH', 'PER_DAY']);
+export type WageUnit = z.infer<typeof WageUnitSchema>;
+
+export const VisaRequirementSchema = z.enum([
+  'NONE',
+  'US_C1D_REQUIRED',
+  'US_C1D_PREFERRED',
+  'SCHENGEN_SUPPORTED',
+  'MCV_AUSTRALIA_SUPPORTED',
+]);
+export type VisaRequirement = z.infer<typeof VisaRequirementSchema>;
+
+export const OnboardInternetSchema = z.enum([
+  'STARLINK_FREE',
+  'LIMITED_QUOTA',
+  'PORT_4G_COASTAL',
+  'NO_WIFI',
+]);
+export type OnboardInternet = z.infer<typeof OnboardInternetSchema>;
+
 export const JobStatusSchema = z.enum(['DRAFT', 'PENDING_KYC', 'ACTIVE', 'PAUSED', 'CLOSED']);
 export type JobStatus = z.infer<typeof JobStatusSchema>;
 

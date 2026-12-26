@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
   type PressableProps,
   type StyleProp,
@@ -17,7 +18,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useLanguageStore } from '../store/language.store';
-import { color, fontFor, radius, space, type Weight } from './theme';
+import { bp, color, fontFor, radius, space, type Weight } from './theme';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
 
@@ -45,14 +46,32 @@ export interface TProps extends TextProps {
 
 export function T({ variant = 'body', tone = 'ink', weight, style, ...rest }: TProps) {
   const language = useLanguageStore((s) => s.language);
+  const { width } = useWindowDimensions();
   const s = SCALE[variant];
+  const compact = width < bp.compact;
+  const narrow = width < bp.tablet;
+
+  let size: number = s.size;
+  let line: number = s.line;
+  if (variant === 'display') {
+    size = compact ? 23 : narrow ? 26 : s.size;
+    line = compact ? 30 : narrow ? 34 : s.line;
+  } else if (variant === 'h1') {
+    size = compact ? 18.5 : narrow ? 20.5 : s.size;
+    line = compact ? 25 : narrow ? 28 : s.line;
+  } else if (variant === 'h2') {
+    size = compact ? 15.5 : s.size;
+    line = compact ? 22 : s.line;
+  }
+
   const isHeading = variant === 'display' || variant === 'h1' || variant === 'h2';
   return (
     <Text
       accessibilityRole={isHeading ? 'header' : undefined}
       {...rest}
       style={[
-        { fontSize: s.size, lineHeight: s.line, color: color[tone] },
+        { fontSize: size, lineHeight: line, color: color[tone] },
+        Platform.OS === 'web' && ({ overflowWrap: 'anywhere' } as TextStyle),
         fontFor(weight ?? s.weight, language),
         style,
       ]}
@@ -196,6 +215,8 @@ export function IconButton({
 
 export const inputBase: ViewStyle & TextStyle = {
   height: 42,
+  minWidth: 0,
+  maxWidth: '100%',
   borderWidth: 1,
   borderColor: color.lineStrong,
   borderRadius: radius.md,
@@ -225,6 +246,7 @@ export const Input = forwardRef<TextInput, TextInputProps & { invalid?: boolean;
         }}
         style={[
           inputBase,
+          !bare && { width: '100%' },
           fontFor(400, language),
           Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
           multiline && { height: undefined, minHeight: 96, paddingVertical: 10, textAlignVertical: 'top' },
@@ -255,7 +277,7 @@ export function Field({
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[{ gap: 6, maxWidth: '100%' }, style]}>
+    <View style={[{ gap: 6, minWidth: 0, maxWidth: '100%', flexShrink: 1 }, style]}>
       <T variant="label">{label}</T>
       {children}
       {error ? (
@@ -484,8 +506,21 @@ export function Segmented<K extends string>({
 /* ---------- Khối bố cục ---------- */
 
 export function Card({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
+  const { width } = useWindowDimensions();
+  const compact = width < bp.compact;
+  const tablet = width >= bp.tablet;
   return (
-    <View testID={testID} style={[styles.card, style]}>
+    <View
+      testID={testID}
+      style={[
+        styles.card,
+        {
+          padding: compact ? 14 : tablet ? space.xl : space.lg,
+          gap: compact ? space.md : space.lg,
+        },
+        style,
+      ]}
+    >
       {children}
     </View>
   );
@@ -503,7 +538,13 @@ export function Row({
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, wrap && { flexWrap: 'wrap' }, style]}>
+    <View
+      style={[
+        { flexDirection: 'row', alignItems: 'center', gap, minWidth: 0, maxWidth: '100%' },
+        wrap && { flexWrap: 'wrap' },
+        style,
+      ]}
+    >
       {children}
     </View>
   );
@@ -515,8 +556,8 @@ export function Divider() {
 
 export function SectionTitle({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
   return (
-    <Row style={{ alignItems: 'flex-start', justifyContent: 'space-between' }} gap={space.lg} wrap>
-      <View style={{ flexShrink: 1, flexGrow: 1, flexBasis: 240, gap: 2 }}>
+    <Row style={{ alignItems: 'flex-start', justifyContent: 'space-between' }} gap={space.md} wrap>
+      <View style={{ flexShrink: 1, flexGrow: 1, flexBasis: 200, minWidth: 0, gap: 2 }}>
         <T variant="h2">{title}</T>
         {sub ? (
           <T variant="small" tone="inkMuted" style={{ maxWidth: 680 }}>
@@ -524,7 +565,7 @@ export function SectionTitle({ title, sub, action }: { title: string; sub?: stri
           </T>
         ) : null}
       </View>
-      {action}
+      {action ? <View style={{ maxWidth: '100%', flexShrink: 1 }}>{action}</View> : null}
     </Row>
   );
 }
@@ -559,7 +600,7 @@ export function Notice({
       <View style={{ paddingTop: 2 }}>
         <Icon name={NOTICE_ICON[tone]} tone={c.fg} size={17} />
       </View>
-      <View style={{ flex: 1, gap: 4 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         {title ? (
           <T variant="strong" tone={c.fg}>
             {title}
@@ -634,7 +675,7 @@ export function Meter({ value, label, tone }: { value: number; label: string; to
 /** Một cặp nhãn – giá trị trong lưới thông số. */
 export function Fact({ label, value, style }: { label: string; value: string; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[{ gap: 2 }, style]}>
+    <View style={[{ gap: 2, minWidth: 0, maxWidth: '100%', flexShrink: 1 }, style]}>
       <T variant="small" tone="inkMuted">
         {label}
       </T>
@@ -651,6 +692,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+    minWidth: 0,
+    flexShrink: 1,
     maxWidth: '100%',
     borderRadius: radius.md,
   },
@@ -677,6 +720,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     paddingHorizontal: 8,
     paddingVertical: 3,
+    minWidth: 0,
+    flexShrink: 1,
     maxWidth: '100%',
   },
   chip: {
@@ -684,6 +729,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     minHeight: 34,
+    minWidth: 0,
+    flexShrink: 1,
     maxWidth: '100%',
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -692,27 +739,40 @@ const styles = StyleSheet.create({
     borderColor: color.line,
     backgroundColor: color.surface,
   },
-  tabBar: { flexGrow: 0, flexShrink: 0, borderBottomWidth: 1, borderBottomColor: color.line },
-  tabs: { columnGap: space.xl },
+  tabBar: { flexGrow: 0, flexShrink: 0, maxWidth: '100%', borderBottomWidth: 1, borderBottomColor: color.line },
+  tabs: { columnGap: space.lg },
   tab: { paddingVertical: 11, borderBottomWidth: 2, borderBottomColor: 'transparent' },
   segmented: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignSelf: 'flex-start',
+    maxWidth: '100%',
+    minWidth: 0,
     padding: 3,
     gap: 2,
     borderRadius: radius.md,
     backgroundColor: color.sunken,
   },
-  segment: { minHeight: 34, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, justifyContent: 'center' },
+  segment: {
+    minHeight: 34,
+    minWidth: 0,
+    flexShrink: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    justifyContent: 'center',
+  },
   segmentOn: { backgroundColor: color.surface },
   card: {
     backgroundColor: color.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: color.line,
+    minWidth: 0,
+    maxWidth: '100%',
     padding: space.xl,
     gap: space.lg,
   },
-  notice: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: radius.md },
+  notice: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: radius.md, minWidth: 0, maxWidth: '100%' },
   empty: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 48, paddingHorizontal: 20 },
 });

@@ -1,4 +1,4 @@
-import { Platform, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native';
 
 /**
  * Bảng màu lấy từ hải đồ: xanh Admiralty cho thao tác chính, xanh nước nông cho vùng đang chọn,
@@ -34,7 +34,18 @@ export const color = {
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 6, md: 8, lg: 12, pill: 999 } as const;
 
-export const bp = { tablet: 720, desktop: 1024 } as const;
+export const bp = { compact: 480, tablet: 720, desktop: 1024 } as const;
+
+export function useScreenSize() {
+  const { width, height } = useWindowDimensions();
+  return {
+    width,
+    height,
+    compact: width < bp.compact,
+    tablet: width >= bp.tablet,
+    desktop: width >= bp.desktop,
+  };
+}
 
 export type Weight = 400 | 500 | 600 | 700;
 

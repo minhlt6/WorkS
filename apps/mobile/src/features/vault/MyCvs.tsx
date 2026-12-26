@@ -98,7 +98,14 @@ export function MyCvs({
             {savedCvs.map((cv) => {
               const layout = CV_LAYOUT_DEFINITIONS.find((l) => l.id === cv.layoutStyle);
               return (
-                <View key={cv.id} style={[styles.cv, cv.isDefaultForApply && { borderColor: color.primary }]}>
+                <View
+                  key={cv.id}
+                  style={[
+                    styles.cv,
+                    !wide && { maxWidth: '100%' },
+                    cv.isDefaultForApply && { borderColor: color.primary },
+                  ]}
+                >
                   <Tap accessibilityLabel={titleOf(cv)} onPress={() => onOpenCv(cv.id)} style={styles.thumb}>
                     <CvPreview cv={cv} height={250} />
                   </Tap>
@@ -362,7 +369,9 @@ function ProfileCard({ onNotice }: { onNotice: (text: string) => void }) {
 const styles = StyleSheet.create({
   cv: {
     flexGrow: 1,
-    flexBasis: 270,
+    flexShrink: 1,
+    flexBasis: 260,
+    minWidth: 0,
     maxWidth: 380,
     backgroundColor: color.surface,
     borderWidth: 1,

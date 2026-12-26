@@ -157,9 +157,11 @@ export function EmployerOnboardingCard({
             onPress={() => onSelectTab(step.targetTab)}
             style={({ hovered, pressed }) => ({
               flexDirection: 'row',
+              flexWrap: 'wrap',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: space.md,
+              minWidth: 0,
+              gap: space.sm,
               paddingVertical: 10,
               paddingHorizontal: 12,
               borderRadius: radius.md,
@@ -173,7 +175,7 @@ export function EmployerOnboardingCard({
                     : color.surface,
             })}
           >
-            <Row gap={space.sm} style={{ flex: 1 }}>
+            <Row gap={space.sm} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0 }}>
               <Icon
                 name={step.done ? 'check-circle' : 'circle'}
                 size={17}

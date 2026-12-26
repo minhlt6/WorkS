@@ -5,8 +5,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   formatMaritimeSalary,
   getLifecycleDictionary,
+  getOnboardInternetLabel,
   getPortName,
   localizeJobContent,
+  type OnboardInternetMode,
+  type WageUnit,
 } from '@crewlink/maritime-constants';
 import type { MaritimeJobListingDto } from '@crewlink/shared-types';
 import { useM5Copy } from '../../constants/m5-i18n';
@@ -29,6 +32,8 @@ import {
   Notice,
   Row,
   SectionTitle,
+  Segmented,
+  Select,
   space,
   T,
   useCopy,
@@ -117,10 +122,10 @@ export function ManageJobs() {
                 {idx > 0 && <Divider />}
                 <View style={{ paddingVertical: space.lg, gap: space.sm }}>
                   <Row wrap gap={space.sm} style={{ justifyContent: 'space-between' }}>
-                    <View style={{ flex: 1, minWidth: 240, gap: 2 }}>
+                    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0, gap: 2 }}>
                       <T variant="h3">{loc.title}</T>
                       <T variant="small" tone="inkMuted">
-                        {`${formatMaritimeSalary(job.salaryMin, job.salaryMax, job.currency, language)} • ${getPortName(job.joiningPortCode, language, { short: true })} • ${job.estimatedSignOnDate}`}
+                        {`${formatMaritimeSalary(job.salaryMin, job.salaryMax, job.currency, language, job.wageUnit ?? 'PER_MONTH')} • ${getPortName(job.joiningPortCode, language, { short: true })} • ${job.estimatedSignOnDate}`}
                       </T>
                     </View>
                     <Row wrap gap={6}>
@@ -223,14 +228,24 @@ function EditJobDialog({
 }) {
   const userId = useAuthStore((s) => s.user?.id);
   const queryClient = useQueryClient();
-  const { dict } = useI18n();
+  const { language, dict } = useI18n();
+  const m5 = useM5Copy();
   const c = useCopy();
 
   const [title, setTitle] = useState(job.title);
+  const [wageUnit, setWageUnit] = useState<WageUnit>(job.wageUnit ?? 'PER_MONTH');
   const [salaryMin, setSalaryMin] = useState(String(job.salaryMin));
   const [salaryMax, setSalaryMax] = useState(job.salaryMax ? String(job.salaryMax) : '');
   const [signOnDate, setSignOnDate] = useState(job.estimatedSignOnDate);
   const [contractMonths, setContractMonths] = useState(String(job.contractMonths));
+  const [vacanciesCount, setVacanciesCount] = useState(String(job.vacanciesCount ?? 1));
+  const [maxAge, setMaxAge] = useState(job.maxAge ? String(job.maxAge) : '');
+  const [cargoGearOrEngineReq, setCargoGearOrEngineReq] = useState(
+    job.cargoGearOrEngineReqVi ?? '',
+  );
+  const [onboardInternet, setOnboardInternet] = useState<OnboardInternetMode>(
+    job.onboardInternet ?? 'LIMITED_QUOTA',
+  );
   const [description, setDescription] = useState(job.descriptionVi);
   const [isUrgent, setIsUrgent] = useState(job.isUrgent);
   const [error, setError] = useState<string | null>(null);
@@ -239,10 +254,15 @@ function EditJobDialog({
     mutationFn: () =>
       api.employer.updateJob(job.id, {
         title: title.trim(),
+        wageUnit,
         salaryMin: parseInt(salaryMin.replace(/\D/g, ''), 10) || job.salaryMin,
         salaryMax: salaryMax.trim() ? parseInt(salaryMax.replace(/\D/g, ''), 10) || null : null,
         estimatedSignOnDate: signOnDate,
         contractMonths: parseInt(contractMonths.replace(/\D/g, ''), 10) || job.contractMonths,
+        vacanciesCount: Math.max(1, parseInt(vacanciesCount.replace(/\D/g, ''), 10) || 1),
+        maxAge: maxAge.trim() ? Math.min(70, Math.max(18, parseInt(maxAge, 10) || 55)) : null,
+        cargoGearOrEngineReqVi: cargoGearOrEngineReq.trim() || null,
+        onboardInternet,
         descriptionVi: description.trim(),
         isUrgent,
       }),
@@ -284,6 +304,16 @@ function EditJobDialog({
       <Field label={dict.webAdmin.colPositionVessel}>
         <Input value={title} onChangeText={setTitle} />
       </Field>
+      <Field label={m5('wageUnitLabel')}>
+        <Segmented
+          value={wageUnit}
+          onChange={(v) => setWageUnit(v as WageUnit)}
+          items={[
+            { key: 'PER_MONTH', label: m5('wagePerMonth') },
+            { key: 'PER_DAY', label: m5('wagePerDay') },
+          ]}
+        />
+      </Field>
       <Row wrap gap={space.md}>
         <Field label={`Salary Min (${job.currency})`} style={cell}>
           <Input keyboardType="numeric" value={salaryMin} onChangeText={setSalaryMin} />
@@ -296,6 +326,30 @@ function EditJobDialog({
         </Field>
         <Field label={dict.employer.contractMonthsLabel} style={cell}>
           <Input keyboardType="numeric" value={contractMonths} onChangeText={setContractMonths} />
+        </Field>
+        <Field label={m5('vacanciesLabel')} style={cell}>
+          <Input keyboardType="numeric" value={vacanciesCount} onChangeText={setVacanciesCount} />
+        </Field>
+        <Field label={m5('maxAgeLabel')} style={cell}>
+          <Input keyboardType="numeric" value={maxAge} onChangeText={setMaxAge} />
+        </Field>
+      </Row>
+      <Row wrap gap={space.md}>
+        <Field label={m5('gearEngineReqLabel')} style={cell}>
+          <Input value={cargoGearOrEngineReq} onChangeText={setCargoGearOrEngineReq} />
+        </Field>
+        <Field label={m5('internetOnboardLabel')} style={cell}>
+          <Select
+            label={m5('internetOnboardLabel')}
+            value={onboardInternet}
+            onChange={(v) => setOnboardInternet(v as OnboardInternetMode)}
+            options={(
+              ['STARLINK_FREE', 'LIMITED_QUOTA', 'PORT_4G_COASTAL', 'NO_WIFI'] as const
+            ).map((code) => ({
+              value: code,
+              label: getOnboardInternetLabel(code, language, false),
+            }))}
+          />
         </Field>
       </Row>
       <Checkbox

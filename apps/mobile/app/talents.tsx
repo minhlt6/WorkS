@@ -48,6 +48,7 @@ import {
   space,
   T,
   useCopy,
+  useScreenSize,
 } from '../src/ui';
 
 const DEPARTMENTS: readonly ('ALL' | MaritimeDepartment)[] = [
@@ -67,6 +68,7 @@ export default function TalentsScreen() {
 }
 
 function Talents() {
+  const { compact } = useScreenSize();
   const userId = useAuthStore((s) => s.user?.id);
   const role = useAuthStore((s) => s.user?.role);
   const isEmployer = role === 'EMPLOYER';
@@ -182,7 +184,7 @@ function Talents() {
       )}
 
       <View style={{ gap: space.md }}>
-        <Row wrap>
+        <Row wrap gap={space.sm}>
           <View style={styles.search}>
             <Icon name="search" size={17} />
             <Input
@@ -199,14 +201,14 @@ function Talents() {
           <Button
             testID="talents-advanced-filter-toggle"
             kind="secondary"
-            size="lg"
+            size={compact ? 'md' : 'lg'}
             icon="sliders"
             label={count ? `${labels.advancedFilterBtn} (${count})` : labels.advancedFilterBtn}
             onPress={() => setAdvanced((v) => !v)}
           />
           <Button
             testID="talents-search-submit"
-            size="lg"
+            size={compact ? 'md' : 'lg'}
             label={labels.searchBtnShort}
             onPress={() => {
               setAdvanced(false);
@@ -451,13 +453,14 @@ function TalentCard({
   onUnlock: () => void;
   onViewReviews: () => void;
 }) {
+  const { desktop, compact } = useScreenSize();
   const { language, dict, extra, fmt } = useI18n();
   const t = dict.talents;
   const life = getLifecycleDictionary(language).talentsExtended;
   const m5 = useM5Copy();
   const c = useCopy();
   const loc = localizeTalentContent(p, language);
-  const cell = { flexGrow: 1, flexBasis: 150 } as const;
+  const cell = { flexGrow: 1, flexShrink: 1, flexBasis: compact ? '100%' : 150, minWidth: 0 } as const;
   const extraCerts = p.verifiedCertCodes.length - 4;
 
   return (
@@ -465,14 +468,14 @@ function TalentCard({
       style={{
         flexGrow: 1,
         flexShrink: 1,
-        flexBasis: 440,
+        flexBasis: desktop ? '48%' : '100%',
         minWidth: 0,
-        maxWidth: 580,
-        padding: space.lg,
+        maxWidth: desktop ? '49%' : '100%',
+        padding: compact ? 14 : space.lg,
       }}
     >
-      <Row style={{ alignItems: 'flex-start' }} gap={space.md}>
-        <View style={{ flex: 1, gap: 2 }}>
+      <Row wrap style={{ alignItems: 'flex-start', justifyContent: 'space-between' }} gap={space.sm}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, gap: 2 }}>
           <T variant="h2">{p.fullName}</T>
           <T variant="small" tone="inkSoft">
             {[getRankName(p.rankCode, language, { withShortCode: true }), loc.certificateGrade]
@@ -665,7 +668,10 @@ function InviteTalentDialog({
 const styles = StyleSheet.create({
   search: {
     flexGrow: 1,
-    flexBasis: 300,
+    flexShrink: 1,
+    flexBasis: 240,
+    minWidth: 0,
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,

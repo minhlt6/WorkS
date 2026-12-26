@@ -57,7 +57,7 @@ function futureDateIso(monthsAhead: number): string {
 }
 
 export async function seedDatabase(db: DrizzleDatabase): Promise<void> {
-  // 1. Master Data batch inserts (idempotent)
+  // 1. Master Data batch upserts (idempotent & updates expanded catalog labels)
   if (MARITIME_RANKS.length > 0) {
     await db
       .insert(masterRanks)
@@ -73,7 +73,18 @@ export async function seedDatabase(db: DrizzleDatabase): Promise<void> {
           applicableRoute: r.applicableRoute,
         })),
       )
-      .onConflictDoNothing();
+      .onConflictDoUpdate({
+        target: masterRanks.code,
+        set: {
+          department: sql`excluded.department`,
+          nameVi: sql`excluded.name_vi`,
+          nameEn: sql`excluded.name_en`,
+          shortCode: sql`excluded.short_code`,
+          isOfficer: sql`excluded.is_officer`,
+          seniorityOrder: sql`excluded.seniority_order`,
+          applicableRoute: sql`excluded.applicable_route`,
+        },
+      });
   }
 
   if (VESSEL_TYPES.length > 0) {
@@ -88,7 +99,15 @@ export async function seedDatabase(db: DrizzleDatabase): Promise<void> {
           typicalRoute: v.typicalRoute,
         })),
       )
-      .onConflictDoNothing();
+      .onConflictDoUpdate({
+        target: masterVesselTypes.code,
+        set: {
+          nameVi: sql`excluded.name_vi`,
+          nameEn: sql`excluded.name_en`,
+          requiresTankerEndorsement: sql`excluded.requires_tanker_endorsement`,
+          typicalRoute: sql`excluded.typical_route`,
+        },
+      });
   }
 
   if (CERTIFICATE_TYPES.length > 0) {
@@ -105,7 +124,17 @@ export async function seedDatabase(db: DrizzleDatabase): Promise<void> {
           hasExpiry: c.hasExpiry,
         })),
       )
-      .onConflictDoNothing();
+      .onConflictDoUpdate({
+        target: masterCertificateTypes.code,
+        set: {
+          category: sql`excluded.category`,
+          nameVi: sql`excluded.name_vi`,
+          nameEn: sql`excluded.name_en`,
+          stcwRef: sql`excluded.stcw_ref`,
+          applicableRoute: sql`excluded.applicable_route`,
+          hasExpiry: sql`excluded.has_expiry`,
+        },
+      });
   }
 
   if (MARITIME_PORTS.length > 0) {
@@ -640,7 +669,9 @@ export async function seedDatabase(db: DrizzleDatabase): Promise<void> {
       salaryMin: job.salaryMin,
       salaryMax: job.salaryMax,
       currency: job.currency,
+      wageUnit: job.wageUnit ?? 'PER_MONTH',
       victuallingAllowanceText: job.victuallingAllowanceText,
+      rejoiningBonusText: job.rejoiningBonusText ?? null,
       joiningPortCode: job.joiningPortCode,
       workCountryCode: job.workCountryCode,
       workRegionCode: job.workRegionCode,
@@ -648,9 +679,16 @@ export async function seedDatabase(db: DrizzleDatabase): Promise<void> {
       estimatedSignOnDate: job.estimatedSignOnDate,
       contractMonths: job.contractMonths,
       contractToleranceText: job.contractToleranceText,
+      vacanciesCount: job.vacanciesCount ?? 1,
       minDwt: job.minDwt,
       minEngineKw: job.minEngineKw,
       minRankExperienceMonths: job.minRankExperienceMonths,
+      minVesselTypeExperienceMonths: job.minVesselTypeExperienceMonths ?? 0,
+      maxAge: job.maxAge ?? null,
+      minMarlinsScore: job.minMarlinsScore ?? null,
+      visaRequirement: job.visaRequirement ?? 'NONE',
+      cargoGearOrEngineReqVi: job.cargoGearOrEngineReqVi ?? null,
+      onboardInternet: job.onboardInternet ?? 'LIMITED_QUOTA',
       acceptsNewOrCadet: job.acceptsNewOrCadet,
       englishRequirementVi: job.englishRequirementVi,
       isUrgent: job.isUrgent,
@@ -673,7 +711,23 @@ export async function seedDatabase(db: DrizzleDatabase): Promise<void> {
     }
   }
 
-  await db.insert(jobPosts).values(jobRows).onConflictDoNothing();
+  await db
+    .insert(jobPosts)
+    .values(jobRows)
+    .onConflictDoUpdate({
+      target: jobPosts.id,
+      set: {
+        wageUnit: sql`excluded.wage_unit`,
+        rejoiningBonusText: sql`COALESCE(${jobPosts.rejoiningBonusText}, excluded.rejoining_bonus_text)`,
+        vacanciesCount: sql`CASE WHEN ${jobPosts.vacanciesCount} <= 1 THEN excluded.vacancies_count ELSE ${jobPosts.vacanciesCount} END`,
+        minVesselTypeExperienceMonths: sql`CASE WHEN ${jobPosts.minVesselTypeExperienceMonths} = 0 THEN excluded.min_vessel_type_experience_months ELSE ${jobPosts.minVesselTypeExperienceMonths} END`,
+        maxAge: sql`COALESCE(${jobPosts.maxAge}, excluded.max_age)`,
+        minMarlinsScore: sql`COALESCE(${jobPosts.minMarlinsScore}, excluded.min_marlins_score)`,
+        visaRequirement: sql`CASE WHEN ${jobPosts.visaRequirement} = 'NONE' THEN excluded.visa_requirement ELSE ${jobPosts.visaRequirement} END`,
+        cargoGearOrEngineReqVi: sql`COALESCE(${jobPosts.cargoGearOrEngineReqVi}, excluded.cargo_gear_or_engine_req_vi)`,
+        onboardInternet: sql`CASE WHEN ${jobPosts.onboardInternet} = 'LIMITED_QUOTA' THEN excluded.onboard_internet ELSE ${jobPosts.onboardInternet} END`,
+      },
+    });
   if (certRows.length > 0) {
     await db.insert(jobRequiredCerts).values(certRows).onConflictDoNothing();
   }
