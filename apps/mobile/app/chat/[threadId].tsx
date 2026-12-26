@@ -16,7 +16,6 @@ import {
   Badge,
   Button,
   Card,
-  color,
   Empty,
   Input,
   Loading,
@@ -26,6 +25,7 @@ import {
   space,
   T,
   useCopy,
+  useTheme,
 } from '../../src/ui';
 
 export default function ChatThreadScreen() {
@@ -38,6 +38,8 @@ export default function ChatThreadScreen() {
 
 function ChatThread() {
   const { threadId } = useLocalSearchParams<{ threadId: string }>();
+  const { color: palette } = useTheme();
+  const styles = useChatStyles(palette);
   const userId = useAuthStore((s) => s.user?.id);
   const role = useAuthStore((s) => s.user?.role);
   const queryClient = useQueryClient();
@@ -420,22 +422,29 @@ function ChatThread() {
   );
 }
 
-const styles = StyleSheet.create({
-  bubble: {
-    maxWidth: '82%',
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    borderRadius: radius.lg,
-    gap: 4,
-  },
-  bubbleMine: {
-    alignSelf: 'flex-end',
-    backgroundColor: color.primary,
-  },
-  bubblePeer: {
-    alignSelf: 'flex-start',
-    backgroundColor: color.canvas,
-    borderWidth: 1,
-    borderColor: color.line,
-  },
-});
+function useChatStyles(c: { primary: string; canvas: string; line: string }) {
+  return useMemo(
+    () =>
+      StyleSheet.create({
+        bubble: {
+          maxWidth: '82%',
+          paddingHorizontal: space.md,
+          paddingVertical: space.sm,
+          borderRadius: radius.lg,
+          gap: 4,
+        },
+        bubbleMine: {
+          alignSelf: 'flex-end',
+          backgroundColor: c.primary,
+        },
+        bubblePeer: {
+          alignSelf: 'flex-start',
+          backgroundColor: c.canvas,
+          borderWidth: 1,
+          borderColor: c.line,
+        },
+      }),
+    [c.canvas, c.line, c.primary],
+  );
+}
+

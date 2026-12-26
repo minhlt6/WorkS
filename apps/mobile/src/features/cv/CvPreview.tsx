@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { SeafarerCvDocument } from '@crewlink/maritime-constants';
-import { color, radius } from '../../ui';
+import { radius, useTheme } from '../../ui';
 import { CvPaper, PAPER_WIDTH } from './CvPaper';
 
-/** Thu phóng tờ CV vừa bề ngang khung. `height` cắt bớt phần dưới để làm ảnh thu nhỏ. */
+/** Thu phóng tờ CV vừa bề ngang khung. Giữ nền giấy trắng #FFFFFF để chuẩn in ấn A4 ngay cả ở chế độ Tối. */
 export function CvPreview({ cv, height }: { cv: SeafarerCvDocument; height?: number }) {
+  const { color } = useTheme();
   const [width, setWidth] = useState(0);
   const [paperHeight, setPaperHeight] = useState(0);
   const scale = Math.min(1, width / PAPER_WIDTH);
@@ -20,7 +21,7 @@ export function CvPreview({ cv, height }: { cv: SeafarerCvDocument; height?: num
         borderWidth: 1,
         borderColor: color.line,
         borderRadius: radius.sm,
-        backgroundColor: color.surface,
+        backgroundColor: '#FFFFFF',
       }}
     >
       <View

@@ -9,4 +9,6 @@ export * from './profile-helpers';
 export * from './cv-builder';
 export * from './privacy';
 export * from './legal';
+export * from './zalo-job-parser';
+export * from './voyage-helpers';
 export * from './i18n';

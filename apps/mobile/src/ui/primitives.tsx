@@ -1,4 +1,4 @@
-import { forwardRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { forwardRef, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import Feather from '@expo/vector-icons/Feather';
 import {
   ActivityIndicator,
@@ -18,7 +18,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useLanguageStore } from '../store/language.store';
-import { bp, color, fontFor, radius, space, type Weight } from './theme';
+import { bp, fontFor, radius, space, useTheme, type ColorPalette, type Weight } from './theme';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
 
@@ -40,12 +40,13 @@ export type TextVariant = keyof typeof SCALE;
 
 export interface TProps extends TextProps {
   variant?: TextVariant;
-  tone?: keyof typeof color;
+  tone?: keyof ColorPalette;
   weight?: Weight;
 }
 
 export function T({ variant = 'body', tone = 'ink', weight, style, ...rest }: TProps) {
   const language = useLanguageStore((s) => s.language);
+  const { color } = useTheme();
   const { width } = useWindowDimensions();
   const s = SCALE[variant];
   const compact = width < bp.compact;
@@ -86,8 +87,9 @@ export function Icon({
 }: {
   name: IconName;
   size?: number;
-  tone?: keyof typeof color;
+  tone?: keyof ColorPalette;
 }) {
+  const { color } = useTheme();
   return <Feather name={name} size={size} color={color[tone]} />;
 }
 
@@ -139,8 +141,10 @@ export function Button({
   testID,
   style,
 }: ButtonProps) {
+  const { color } = useTheme();
+  const styles = usePrimitiveStyles(color);
   const off = disabled || loading;
-  const fg: keyof typeof color =
+  const fg: keyof ColorPalette =
     kind === 'primary' ? 'onDark' : kind === 'danger' ? 'danger' : kind === 'ghost' ? 'primary' : 'ink';
   return (
     <Tap
@@ -188,11 +192,13 @@ export function IconButton({
   icon: IconName;
   label: string;
   onPress?: () => void;
-  tone?: keyof typeof color;
+  tone?: keyof ColorPalette;
   active?: boolean;
   disabled?: boolean;
   testID?: string;
 }) {
+  const { color } = useTheme();
+  const styles = usePrimitiveStyles(color);
   return (
     <Tap
       testID={testID}
@@ -213,23 +219,31 @@ export function IconButton({
 
 /* ---------- Nhập liệu ---------- */
 
-export const inputBase: ViewStyle & TextStyle = {
-  height: 42,
-  minWidth: 0,
-  maxWidth: '100%',
-  borderWidth: 1,
-  borderColor: color.lineStrong,
-  borderRadius: radius.md,
-  backgroundColor: color.surface,
-  paddingHorizontal: 12,
-  color: color.ink,
-  fontSize: 14,
-};
+export function getInputBase(c: ColorPalette): ViewStyle & TextStyle {
+  return {
+    height: 42,
+    minWidth: 0,
+    maxWidth: '100%',
+    borderWidth: 1,
+    borderColor: c.lineStrong,
+    borderRadius: radius.md,
+    backgroundColor: c.surface,
+    paddingHorizontal: 12,
+    color: c.ink,
+    fontSize: 14,
+  };
+}
 
 export const Input = forwardRef<TextInput, TextInputProps & { invalid?: boolean; bare?: boolean }>(
   function Input({ invalid, bare, style, onFocus, onBlur, multiline, ...rest }, ref) {
     const language = useLanguageStore((s) => s.language);
+    const { color } = useTheme();
+    const styles = usePrimitiveStyles(color);
     const [focused, setFocused] = useState(false);
+    const focusRing = useMemo(
+      () => ({ boxShadow: `0 0 0 3px ${color.shoal}` }) as ViewStyle,
+      [color.shoal],
+    );
     return (
       <TextInput
         ref={ref}
@@ -245,14 +259,14 @@ export const Input = forwardRef<TextInput, TextInputProps & { invalid?: boolean;
           onBlur?.(e);
         }}
         style={[
-          inputBase,
+          getInputBase(color),
           !bare && { width: '100%' },
           fontFor(400, language),
           Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
           multiline && { height: undefined, minHeight: 96, paddingVertical: 10, textAlignVertical: 'top' },
           bare
             ? { borderWidth: 0, backgroundColor: 'transparent', paddingHorizontal: 0 }
-            : focused && [styles.focus, Platform.OS === 'web' && FOCUS_RING],
+            : focused && [styles.focus, Platform.OS === 'web' && focusRing],
           invalid && { borderColor: color.danger },
           style,
         ]}
@@ -260,8 +274,6 @@ export const Input = forwardRef<TextInput, TextInputProps & { invalid?: boolean;
     );
   },
 );
-
-const FOCUS_RING = { boxShadow: `0 0 0 3px ${color.shoal}` } as ViewStyle;
 
 export function Field({
   label,
@@ -304,6 +316,8 @@ export function Switch({
   label: string;
   testID?: string;
 }) {
+  const { color } = useTheme();
+  const styles = usePrimitiveStyles(color);
   return (
     <Pressable
       testID={testID}
@@ -325,14 +339,19 @@ export function Checkbox({
   onToggle,
   label,
   style,
+  testID,
 }: {
   checked: boolean;
   onToggle: () => void;
   label: string;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }) {
+  const { color } = useTheme();
+  const styles = usePrimitiveStyles(color);
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       aria-checked={checked}
@@ -351,18 +370,33 @@ export function Checkbox({
 
 /* ---------- Nhãn, chip, tab ---------- */
 
-type BadgeTone = 'neutral' | 'primary' | 'urgent' | 'ok' | 'sand' | 'danger';
-const BADGE: Record<BadgeTone, { bg: string; fg: keyof typeof color }> = {
-  neutral: { bg: color.sunken, fg: 'inkSoft' },
-  primary: { bg: color.shoal, fg: 'primary' },
-  urgent: { bg: color.urgentBg, fg: 'urgent' },
-  ok: { bg: color.okBg, fg: 'ok' },
-  sand: { bg: color.sandBg, fg: 'sand' },
-  danger: { bg: color.dangerBg, fg: 'danger' },
-};
+export type BadgeTone = 'neutral' | 'primary' | 'info' | 'urgent' | 'ok' | 'sand' | 'danger';
+
+function getBadgePalette(
+  c: ColorPalette,
+  tone: BadgeTone,
+): { bg: string; fg: keyof ColorPalette } {
+  switch (tone) {
+    case 'primary':
+    case 'info':
+      return { bg: c.shoal, fg: 'primary' };
+    case 'urgent':
+      return { bg: c.urgentBg, fg: 'urgent' };
+    case 'ok':
+      return { bg: c.okBg, fg: 'ok' };
+    case 'sand':
+      return { bg: c.sandBg, fg: 'sand' };
+    case 'danger':
+      return { bg: c.dangerBg, fg: 'danger' };
+    default:
+      return { bg: c.sunken, fg: 'inkSoft' };
+  }
+}
 
 export function Badge({ label, tone = 'neutral', icon }: { label: string; tone?: BadgeTone; icon?: IconName }) {
-  const c = BADGE[tone];
+  const { color } = useTheme();
+  const styles = usePrimitiveStyles(color);
+  const c = getBadgePalette(color, tone);
   return (
     <View style={[styles.badge, { backgroundColor: c.bg }]}>
       {icon && <Icon name={icon} size={12} tone={c.fg} />}
@@ -388,6 +422,8 @@ export function Chip({
   icon?: IconName;
   testID?: string;
 }) {
+  const { color } = useTheme();
+  const styles = usePrimitiveStyles(color);
   const press = onPress ?? onRemove;
   return (
     <Tap
@@ -431,6 +467,8 @@ export function Tabs<K extends string>({
   value: K;
   onChange: (key: K) => void;
 }) {
+  const { color } = useTheme();
+  const styles = usePrimitiveStyles(color);
   return (
     <ScrollView
       horizontal
@@ -475,6 +513,8 @@ export function Segmented<K extends string>({
   onChange: (key: K) => void;
   full?: boolean;
 }) {
+  const { color } = useTheme();
+  const styles = usePrimitiveStyles(color);
   return (
     <View accessibilityRole="radiogroup" style={[styles.segmented, full && { alignSelf: 'stretch' }]}>
       {items.map((item) => {
@@ -506,6 +546,8 @@ export function Segmented<K extends string>({
 /* ---------- Khối bố cục ---------- */
 
 export function Card({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
+  const { color } = useTheme();
+  const styles = usePrimitiveStyles(color);
   const { width } = useWindowDimensions();
   const compact = width < bp.compact;
   const tablet = width >= bp.tablet;
@@ -551,6 +593,7 @@ export function Row({
 }
 
 export function Divider() {
+  const { color } = useTheme();
   return <View style={{ height: 1, backgroundColor: color.line }} />;
 }
 
@@ -570,11 +613,12 @@ export function SectionTitle({ title, sub, action }: { title: string; sub?: stri
   );
 }
 
-const NOTICE_ICON: Record<'ok' | 'danger' | 'sand' | 'primary', IconName> = {
+const NOTICE_ICON: Record<'ok' | 'danger' | 'sand' | 'primary' | 'info', IconName> = {
   ok: 'check-circle',
   danger: 'alert-circle',
   sand: 'alert-triangle',
   primary: 'info',
+  info: 'info',
 };
 
 export function Notice({
@@ -584,13 +628,15 @@ export function Notice({
   onClose,
   closeLabel = '×',
 }: {
-  tone?: 'ok' | 'danger' | 'sand' | 'primary';
+  tone?: 'ok' | 'danger' | 'sand' | 'primary' | 'info';
   title?: string;
   children?: ReactNode;
   onClose?: () => void;
   closeLabel?: string;
 }) {
-  const c = BADGE[tone];
+  const { color } = useTheme();
+  const styles = usePrimitiveStyles(color);
+  const c = getBadgePalette(color, tone);
   return (
     <View
       accessibilityRole={tone === 'danger' ? 'alert' : undefined}
@@ -624,6 +670,8 @@ export function Empty({
   sub?: string;
   children?: ReactNode;
 }) {
+  const { color } = useTheme();
+  const styles = usePrimitiveStyles(color);
   return (
     <View style={styles.empty}>
       <Icon name={icon} size={28} tone="inkMuted" />
@@ -645,6 +693,8 @@ export function Empty({
 }
 
 export function Loading({ label }: { label?: string }) {
+  const { color } = useTheme();
+  const styles = usePrimitiveStyles(color);
   return (
     <View style={styles.empty}>
       <ActivityIndicator color={color.primary} />
@@ -659,6 +709,7 @@ export function Loading({ label }: { label?: string }) {
 
 /** Thanh tiến độ; `value` từ 0 đến 100. */
 export function Meter({ value, label, tone }: { value: number; label: string; tone?: 'ok' | 'primary' | 'urgent' }) {
+  const { color } = useTheme();
   const pct = Math.max(0, Math.min(100, value));
   return (
     <View
@@ -686,93 +737,99 @@ export function Fact({ label, value, style }: { label: string; value: string; st
   );
 }
 
-const styles = StyleSheet.create({
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minWidth: 0,
-    flexShrink: 1,
-    maxWidth: '100%',
-    borderRadius: radius.md,
-  },
-  iconButton: { width: 34, height: 34, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  focus: { borderColor: color.primary },
-  track: { width: 42, height: 24, borderRadius: 12, padding: 3, backgroundColor: color.lineStrong },
-  thumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: color.surface },
-  checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 5 },
-  checkBox: {
-    width: 19,
-    height: 19,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: color.lineStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: color.surface,
-  },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    alignSelf: 'flex-start',
-    borderRadius: radius.sm,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    minWidth: 0,
-    flexShrink: 1,
-    maxWidth: '100%',
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 34,
-    minWidth: 0,
-    flexShrink: 1,
-    maxWidth: '100%',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: color.line,
-    backgroundColor: color.surface,
-  },
-  tabBar: { flexGrow: 0, flexShrink: 0, maxWidth: '100%', borderBottomWidth: 1, borderBottomColor: color.line },
-  tabs: { columnGap: space.lg },
-  tab: { paddingVertical: 11, borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  segmented: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignSelf: 'flex-start',
-    maxWidth: '100%',
-    minWidth: 0,
-    padding: 3,
-    gap: 2,
-    borderRadius: radius.md,
-    backgroundColor: color.sunken,
-  },
-  segment: {
-    minHeight: 34,
-    minWidth: 0,
-    flexShrink: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-    justifyContent: 'center',
-  },
-  segmentOn: { backgroundColor: color.surface },
-  card: {
-    backgroundColor: color.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: color.line,
-    minWidth: 0,
-    maxWidth: '100%',
-    padding: space.xl,
-    gap: space.lg,
-  },
-  notice: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: radius.md, minWidth: 0, maxWidth: '100%' },
-  empty: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 48, paddingHorizontal: 20 },
-});
+function usePrimitiveStyles(color: ColorPalette) {
+  return useMemo(
+    () =>
+      StyleSheet.create({
+        button: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+          minWidth: 0,
+          flexShrink: 1,
+          maxWidth: '100%',
+          borderRadius: radius.md,
+        },
+        iconButton: { width: 34, height: 34, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+        focus: { borderColor: color.primary },
+        track: { width: 42, height: 24, borderRadius: 12, padding: 3, backgroundColor: color.lineStrong },
+        thumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: color.surface },
+        checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 5 },
+        checkBox: {
+          width: 19,
+          height: 19,
+          borderRadius: 5,
+          borderWidth: 1.5,
+          borderColor: color.lineStrong,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: color.surface,
+        },
+        badge: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 4,
+          alignSelf: 'flex-start',
+          borderRadius: radius.sm,
+          paddingHorizontal: 8,
+          paddingVertical: 3,
+          minWidth: 0,
+          flexShrink: 1,
+          maxWidth: '100%',
+        },
+        chip: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+          minHeight: 34,
+          minWidth: 0,
+          flexShrink: 1,
+          maxWidth: '100%',
+          paddingHorizontal: 12,
+          paddingVertical: 6,
+          borderRadius: radius.pill,
+          borderWidth: 1,
+          borderColor: color.line,
+          backgroundColor: color.surface,
+        },
+        tabBar: { flexGrow: 0, flexShrink: 0, maxWidth: '100%', borderBottomWidth: 1, borderBottomColor: color.line },
+        tabs: { columnGap: space.lg },
+        tab: { paddingVertical: 11, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+        segmented: {
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignSelf: 'flex-start',
+          maxWidth: '100%',
+          minWidth: 0,
+          padding: 3,
+          gap: 2,
+          borderRadius: radius.md,
+          backgroundColor: color.sunken,
+        },
+        segment: {
+          minHeight: 34,
+          minWidth: 0,
+          flexShrink: 1,
+          paddingHorizontal: 12,
+          paddingVertical: 6,
+          borderRadius: 6,
+          justifyContent: 'center',
+        },
+        segmentOn: { backgroundColor: color.surface },
+        card: {
+          backgroundColor: color.surface,
+          borderRadius: radius.lg,
+          borderWidth: 1,
+          borderColor: color.line,
+          minWidth: 0,
+          maxWidth: '100%',
+          padding: space.xl,
+          gap: space.lg,
+        },
+        notice: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: radius.md, minWidth: 0, maxWidth: '100%' },
+        empty: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 48, paddingHorizontal: 20 },
+      }),
+    [color],
+  );
+}

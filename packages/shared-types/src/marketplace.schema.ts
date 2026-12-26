@@ -14,6 +14,7 @@ import {
   OnboardInternetSchema,
   RouteScopeSchema,
   VerificationStatusSchema,
+  VictuallingModeSchema,
   VisaRequirementSchema,
   WageUnitSchema,
 } from './enums';
@@ -127,6 +128,7 @@ export interface MaritimeJobListingDto {
   currency: 'VND' | 'USD';
   wageUnit?: z.infer<typeof WageUnitSchema>;
   victuallingAllowanceText: string;
+  victuallingMode?: z.infer<typeof VictuallingModeSchema>;
   rejoiningBonusText?: string | null;
   joiningPortCode: string;
   workCountryCode: string;
@@ -146,6 +148,8 @@ export interface MaritimeJobListingDto {
   cargoGearOrEngineReqVi?: string | null;
   onboardInternet?: z.infer<typeof OnboardInternetSchema>;
   acceptsNewOrCadet: boolean;
+  acceptsCadet?: boolean;
+  acceptsFirstInRank?: boolean;
   englishRequirementVi: string;
   isUrgent: boolean;
   status: z.infer<typeof JobStatusSchema>;
@@ -158,6 +162,7 @@ export interface MaritimeJobListingDto {
   company: CompanySummaryDto;
   vessel: VesselSpecDto | null;
   hideVesselName: boolean;
+  lastHiringConfirmedAt?: string | null;
   createdAt: string;
 }
 
@@ -188,6 +193,8 @@ export const JobSearchQuerySchema = z.object({
   crewNationalityMode: z.string().optional(),
   urgentOnly: z.union([z.boolean(), z.string()]).optional(),
   acceptsNewOnly: z.union([z.boolean(), z.string()]).optional(),
+  acceptsCadetOnly: z.union([z.boolean(), z.string()]).optional(),
+  acceptsFirstInRankOnly: z.union([z.boolean(), z.string()]).optional(),
   dwtBand: z.string().optional(),
   sortBy: z.string().optional(),
   page: z.coerce.number().int().positive().optional(),
@@ -208,6 +215,8 @@ export interface JobSearchQuery {
   crewNationalityMode?: string;
   urgentOnly?: boolean | string;
   acceptsNewOnly?: boolean | string;
+  acceptsCadetOnly?: boolean | string;
+  acceptsFirstInRankOnly?: boolean | string;
   dwtBand?: string;
   sortBy?: string;
   page?: number;
@@ -292,6 +301,7 @@ export interface ApplicantCertificateDto {
   expiryDate: string | null;
   verifyStatus: z.infer<typeof VerificationStatusSchema>;
   privateFileKey: string | null;
+  fileSizeBytes?: number | null;
 }
 
 export interface JobApplicationDto {
@@ -331,6 +341,8 @@ export interface JobApplicationDto {
   source?: 'DIRECT_APPLY' | 'JOB_INVITATION';
   interview?: InterviewDto | null;
   offer?: JobOfferDto | null;
+  offerHistory?: JobOfferDto[];
+  disclosedVessel?: VesselSpecDto | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -364,6 +376,7 @@ export const PublishJobWizardSchema = z.object({
   currency: CurrencyCodeSchema,
   wageUnit: WageUnitSchema.default('PER_MONTH'),
   victuallingAllowanceText: z.string().trim().default('10 USD/ngày (hoặc 130.000đ/ngày)'),
+  victuallingMode: VictuallingModeSchema.default('ONBOARD_CATERING'),
   rejoiningBonusText: z.string().trim().max(160).nullable().optional(),
   joiningPortCode: z.string().min(2),
   workCountryCode: z.string().min(2).optional(),
@@ -382,6 +395,8 @@ export const PublishJobWizardSchema = z.object({
   cargoGearOrEngineReqVi: z.string().trim().max(240).nullable().optional(),
   onboardInternet: OnboardInternetSchema.default('LIMITED_QUOTA'),
   acceptsNewOrCadet: z.boolean().default(false),
+  acceptsCadet: z.boolean().optional(),
+  acceptsFirstInRank: z.boolean().optional(),
   englishRequirementVi: z.string().trim().default('Giao tiếp hàng hải cơ bản'),
   isUrgent: z.boolean().default(false),
   requiredCertCodes: z.array(z.string()).default([]),
@@ -405,6 +420,7 @@ export const UpdateJobPostSchema = z.object({
   currency: CurrencyCodeSchema.optional(),
   wageUnit: WageUnitSchema.optional(),
   victuallingAllowanceText: z.string().trim().max(120).optional(),
+  victuallingMode: VictuallingModeSchema.optional(),
   rejoiningBonusText: z.string().trim().max(160).nullable().optional(),
   joiningPortCode: z.string().min(2).max(30).optional(),
   workCountryCode: z.string().min(2).max(8).optional(),
@@ -423,6 +439,8 @@ export const UpdateJobPostSchema = z.object({
   cargoGearOrEngineReqVi: z.string().trim().max(240).nullable().optional(),
   onboardInternet: OnboardInternetSchema.optional(),
   acceptsNewOrCadet: z.boolean().optional(),
+  acceptsCadet: z.boolean().optional(),
+  acceptsFirstInRank: z.boolean().optional(),
   englishRequirementVi: z.string().trim().max(240).optional(),
   isUrgent: z.boolean().optional(),
   requiredCertCodes: z.array(z.string()).optional(),

@@ -142,6 +142,8 @@ function buildProfileSnapshotFromDto(p: SeafarerBasicProfileDto): Record<string,
     certificateGradeVi: p.certificateGradeVi,
     englishLevelVi: p.englishLevelVi,
     isAvailable: p.isAvailable,
+    seaStatus: p.seaStatus ?? (p.isAvailable ? 'READY_TO_JOIN' : 'SHORE_LEAVE'),
+    estimatedSignOffDate: p.estimatedSignOffDate ?? null,
     readyToJoinDate: p.readyToJoinDate ?? null,
     preferredRoute: p.preferredRoute,
     preferredVesselTypes: p.preferredVesselTypes,
@@ -185,6 +187,7 @@ function mapServerCertToLocal(c: SeafarerCertificateDto, userId: string): LocalC
     expiryDate: c.expiryDate,
     localPrivateUri: null,
     remotePrivateKey: c.privateFileKey,
+    fileSizeBytes: c.fileSizeBytes ?? null,
     verifyStatus: c.verifyStatus,
     rejectionReason: c.rejectionReason,
     syncState: 'SYNCED',
@@ -260,6 +263,8 @@ export type BasicProfilePatch = Partial<{
   preferredRoute: RouteScope;
   preferredVesselTypes: string[];
   isAvailable: boolean;
+  seaStatus: 'ONBOARD' | 'SHORE_LEAVE' | 'READY_TO_JOIN';
+  estimatedSignOffDate: string;
   readyToJoinDate: string;
   expectedSalaryMin: number;
   expectedCurrency: 'USD' | 'VND';
@@ -285,6 +290,8 @@ interface SeafarerWorkspaceState {
   preferredRoute: RouteScope;
   preferredVesselTypes: string[];
   isAvailable: boolean;
+  seaStatus: 'ONBOARD' | 'SHORE_LEAVE' | 'READY_TO_JOIN';
+  estimatedSignOffDate: string;
   readyToJoinDate: string;
   expectedSalaryMin: number;
   expectedCurrency: 'USD' | 'VND';
@@ -371,6 +378,15 @@ interface SeafarerWorkspaceState {
   }) => void;
   addSeaService: (entry: Omit<LocalSeaServiceEntry, 'id'>) => void;
   removeSeaService: (serviceId: string) => void;
+  completeVoyageSignOff: (
+    voyageId: string,
+    input: {
+      signOffDate: string;
+      restDays?: number;
+      readyToJoinDate?: string;
+      syncToDefaultCv?: boolean;
+    },
+  ) => Promise<boolean>;
   addCertToVault: (input: {
     certTypeCode: string;
     certNumber: string;
@@ -378,8 +394,13 @@ interface SeafarerWorkspaceState {
     issuingAuthority?: string | null;
     issueDate?: string | null;
     privateFileKey?: string | null;
+    fileSizeBytes?: number | null;
   }) => Promise<void>;
-  attachCertScanKey: (certId: string, privateFileKey: string) => Promise<void>;
+  attachCertScanKey: (
+    certId: string,
+    privateFileKey: string,
+    fileSizeBytes?: number | null,
+  ) => Promise<void>;
   removeCertFromVault: (certId: string) => Promise<void>;
   syncVaultToCloud: () => Promise<boolean>;
   markOutboxSynced: () => Promise<void>;
@@ -594,6 +615,8 @@ function extractPersistableProfile(state: SeafarerWorkspaceState): StoredBasicPr
     preferredRoute: state.preferredRoute,
     preferredVesselTypes: state.preferredVesselTypes,
     isAvailable: state.isAvailable,
+    seaStatus: state.seaStatus,
+    estimatedSignOffDate: state.estimatedSignOffDate,
     readyToJoinDate: state.readyToJoinDate,
     expectedSalaryMin: state.expectedSalaryMin,
     expectedCurrency: state.expectedCurrency,
@@ -789,6 +812,8 @@ async function pushProfileToServer(
     certificateGradeVi: state.certificateGradeVi.trim() || 'GCNKNCM Chuẩn STCW',
     englishLevelVi: state.englishLevelVi.trim() || 'Giao tiếp Hàng hải cơ bản',
     isAvailable: state.isAvailable,
+    seaStatus: state.seaStatus,
+    estimatedSignOffDate: state.estimatedSignOffDate.trim() || null,
     readyToJoinDate: state.readyToJoinDate.trim() || null,
     preferredRoute: state.preferredRoute,
     preferredVesselTypes:
@@ -892,6 +917,10 @@ async function pushProfileToServer(
                 ? res.preferredVesselTypes
                 : prev.preferredVesselTypes,
             isAvailable: res.isAvailable ?? prev.isAvailable,
+            seaStatus:
+              res.seaStatus ??
+              (res.isAvailable ? 'READY_TO_JOIN' : prev.seaStatus || 'SHORE_LEAVE'),
+            estimatedSignOffDate: res.estimatedSignOffDate ?? '',
             readyToJoinDate: res.readyToJoinDate ?? '',
             expectedSalaryMin: res.expectedSalaryMin ?? prev.expectedSalaryMin,
             expectedCurrency: res.expectedCurrency ?? prev.expectedCurrency,
@@ -1166,6 +1195,8 @@ const CLEAN_INITIAL_DATA = {
   preferredRoute: 'BOTH' as RouteScope,
   preferredVesselTypes: [] as string[],
   isAvailable: false,
+  seaStatus: 'SHORE_LEAVE' as 'ONBOARD' | 'SHORE_LEAVE' | 'READY_TO_JOIN',
+  estimatedSignOffDate: '',
   readyToJoinDate: '',
   expectedSalaryMin: 0,
   expectedCurrency: 'USD' as 'USD' | 'VND',
@@ -1511,6 +1542,20 @@ export const useSeafarerStore = create<SeafarerWorkspaceState>((set, get) => ({
             isAvailable: useRemoteProf
               ? (remoteProfile?.isAvailable ?? offlineProfile?.isAvailable ?? state.isAvailable)
               : (offlineProfile?.isAvailable ?? remoteProfile?.isAvailable ?? state.isAvailable),
+            seaStatus: useRemoteProf
+              ? (remoteProfile?.seaStatus ??
+                offlineProfile?.seaStatus ??
+                (remoteProfile?.isAvailable ? 'READY_TO_JOIN' : state.seaStatus))
+              : (offlineProfile?.seaStatus ??
+                remoteProfile?.seaStatus ??
+                state.seaStatus),
+            estimatedSignOffDate: useRemoteProf
+              ? (remoteProfile?.estimatedSignOffDate ??
+                offlineProfile?.estimatedSignOffDate ??
+                state.estimatedSignOffDate)
+              : (offlineProfile?.estimatedSignOffDate ??
+                remoteProfile?.estimatedSignOffDate ??
+                state.estimatedSignOffDate),
             readyToJoinDate: useRemoteProf
               ? (remoteProfile?.readyToJoinDate ??
                 offlineProfile?.readyToJoinDate ??
@@ -2202,6 +2247,19 @@ export const useSeafarerStore = create<SeafarerWorkspaceState>((set, get) => ({
         normalizedPatch.preferredVesselTypes = ['BULK_CARRIER'];
       }
 
+      if (normalizedPatch.seaStatus !== undefined && normalizedPatch.isAvailable === undefined) {
+        normalizedPatch.isAvailable = normalizedPatch.seaStatus === 'READY_TO_JOIN';
+      } else if (
+        normalizedPatch.isAvailable !== undefined &&
+        normalizedPatch.seaStatus === undefined
+      ) {
+        normalizedPatch.seaStatus = normalizedPatch.isAvailable
+          ? 'READY_TO_JOIN'
+          : state.seaStatus === 'ONBOARD'
+            ? 'ONBOARD'
+            : 'SHORE_LEAVE';
+      }
+
       const nextState: SeafarerWorkspaceState = {
         ...state,
         ...normalizedPatch,
@@ -2392,6 +2450,79 @@ export const useSeafarerStore = create<SeafarerWorkspaceState>((set, get) => ({
     }
   },
 
+  completeVoyageSignOff: async (voyageId, input) => {
+    const uid = get().activeUserId;
+    if (!uid) return false;
+    if (isUuid(voyageId)) {
+      const res = await api.vault.signOffVoyage(voyageId, {
+        signOffDate: input.signOffDate,
+        restDays: input.restDays ?? 21,
+        ...(input.readyToJoinDate ? { readyToJoinDate: input.readyToJoinDate } : {}),
+        syncToDefaultCv: input.syncToDefaultCv !== false,
+      });
+      const updatedLeg = mapServerSeaToLocal(res.seaService);
+      let nextStateSnap: SeafarerWorkspaceState | null = null;
+      set((prev) => {
+        const nextSea = prev.seaServices.some((s) => s.id === updatedLeg.id)
+          ? prev.seaServices.map((s) => (s.id === updatedLeg.id ? updatedLeg : s))
+          : [updatedLeg, ...prev.seaServices];
+        const nextState: SeafarerWorkspaceState = {
+          ...prev,
+          seaServices: nextSea,
+          seaStatus: res.profile.seaStatus ?? 'SHORE_LEAVE',
+          isAvailable: res.profile.isAvailable,
+          estimatedSignOffDate: res.profile.estimatedSignOffDate ?? '',
+          readyToJoinDate: res.profile.readyToJoinDate ?? prev.readyToJoinDate,
+        };
+        nextStateSnap = nextState;
+        return nextState;
+      });
+      if (nextStateSnap) {
+        await saveOfflineBasicProfile(extractPersistableProfile(nextStateSnap), uid);
+      }
+      // Reload CVs/Profile from server so Primary CV experience sync reflects immediately
+      await get().loadVault(uid);
+      return true;
+    }
+
+    // Local-only draft sea service leg fallback
+    mutationEpoch += 1;
+    let nextStateSnap: SeafarerWorkspaceState | null = null;
+    set((prev) => {
+      const nextSea = prev.seaServices.map((s) => {
+        if (s.id !== voyageId) return s;
+        const startMs = s.signOnDate ? new Date(s.signOnDate).getTime() : Date.now();
+        const endMs = new Date(input.signOffDate).getTime();
+        const calcMonths =
+          Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs
+            ? Math.max(1, Math.round((endMs - startMs) / (1000 * 60 * 60 * 24 * 30.44)))
+            : Math.max(1, s.monthsServed || 1);
+        return {
+          ...s,
+          signOffDate: input.signOffDate,
+          monthsServed: calcMonths,
+          syncState: 'PENDING_UPLOAD' as const,
+        };
+      });
+      const nextState: SeafarerWorkspaceState = {
+        ...prev,
+        seaServices: nextSea,
+        seaStatus: 'SHORE_LEAVE',
+        isAvailable: false,
+        estimatedSignOffDate: '',
+        readyToJoinDate: input.readyToJoinDate ?? prev.readyToJoinDate,
+        pendingProfileDirty: true,
+      };
+      nextStateSnap = nextState;
+      return nextState;
+    });
+    if (nextStateSnap) {
+      scheduleSaveAndSyncProfile(nextStateSnap, { syncRemote: true });
+    }
+    void get().syncVaultToCloud();
+    return true;
+  },
+
   addCertToVault: async (input) => {
     const uid = get().activeUserId;
     if (!uid) return;
@@ -2413,11 +2544,11 @@ export const useSeafarerStore = create<SeafarerWorkspaceState>((set, get) => ({
     await get().syncVaultToCloud();
   },
 
-  attachCertScanKey: async (certId, privateFileKey) => {
+  attachCertScanKey: async (certId, privateFileKey, fileSizeBytes) => {
     const uid = get().activeUserId;
     if (!uid) return;
     mutationEpoch += 1;
-    await updateOfflineCertificateFileKey(certId, privateFileKey, uid);
+    await updateOfflineCertificateFileKey(certId, privateFileKey, uid, fileSizeBytes);
     const { certs } = await listOfflineCertificates(uid);
     set((prev) => ({
       certificates: certs,
@@ -2538,6 +2669,7 @@ export const useSeafarerStore = create<SeafarerWorkspaceState>((set, get) => ({
               issueDate: c.issueDate ?? null,
               expiryDate: c.expiryDate ?? null,
               privateFileKey: c.remotePrivateKey ?? null,
+              fileSizeBytes: c.fileSizeBytes ?? null,
               ...(isUuid(c.id) && typeof c.version === 'number' ? { baseVersion: c.version } : {}),
               ...(isUuid(c.id) && baseSnap ? { baseSnapshot: baseSnap } : {}),
             };

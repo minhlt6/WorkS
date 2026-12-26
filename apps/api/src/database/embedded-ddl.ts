@@ -127,6 +127,8 @@ CREATE TABLE IF NOT EXISTS seafarer_profiles (
   certificate_grade_vi varchar(200),
   english_level_vi varchar(160),
   is_available boolean NOT NULL DEFAULT true,
+  sea_status varchar(24) NOT NULL DEFAULT 'READY_TO_JOIN',
+  estimated_sign_off_date date,
   ready_to_join_date date,
   total_sea_months integer NOT NULL DEFAULT 0,
   preferred_route route_scope NOT NULL DEFAULT 'BOTH',
@@ -142,6 +144,8 @@ CREATE TABLE IF NOT EXISTS seafarer_profiles (
 );
 ALTER TABLE seafarer_profiles ADD COLUMN IF NOT EXISTS preferred_countries jsonb DEFAULT '["VN","SG","JP","KR"]'::jsonb;
 ALTER TABLE seafarer_profiles ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1;
+ALTER TABLE seafarer_profiles ADD COLUMN IF NOT EXISTS sea_status varchar(24) NOT NULL DEFAULT 'READY_TO_JOIN';
+ALTER TABLE seafarer_profiles ADD COLUMN IF NOT EXISTS estimated_sign_off_date date;
 
 CREATE TABLE IF NOT EXISTS seafarer_certificates (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -152,6 +156,7 @@ CREATE TABLE IF NOT EXISTS seafarer_certificates (
   issue_date date,
   expiry_date date,
   private_file_key varchar(512),
+  file_size_bytes integer,
   verify_status verification_status NOT NULL DEFAULT 'PENDING',
   verified_by_admin_id uuid REFERENCES users(id),
   rejection_reason text,
@@ -164,6 +169,7 @@ CREATE TABLE IF NOT EXISTS seafarer_certificates (
 ALTER TABLE seafarer_certificates ADD COLUMN IF NOT EXISTS rejection_reason text;
 ALTER TABLE seafarer_certificates ADD COLUMN IF NOT EXISTS ocr_extracted_json jsonb;
 ALTER TABLE seafarer_certificates ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1;
+ALTER TABLE seafarer_certificates ADD COLUMN IF NOT EXISTS file_size_bytes integer;
 CREATE INDEX IF NOT EXISTS seafarer_certs_seafarer_idx ON seafarer_certificates (seafarer_id);
 CREATE INDEX IF NOT EXISTS seafarer_certs_expiry_idx ON seafarer_certificates (expiry_date);
 
@@ -290,6 +296,7 @@ CREATE TABLE IF NOT EXISTS job_posts (
   currency currency_code NOT NULL DEFAULT 'VND',
   wage_unit varchar(20) NOT NULL DEFAULT 'PER_MONTH',
   victualling_allowance_text varchar(120) NOT NULL DEFAULT '10 USD/ngày (hoặc 130.000đ/ngày)',
+  victualling_mode varchar(30) NOT NULL DEFAULT 'ONBOARD_CATERING',
   rejoining_bonus_text varchar(160),
   joining_port_code varchar(30),
   work_country_code varchar(8) NOT NULL DEFAULT 'VN',
@@ -309,6 +316,8 @@ CREATE TABLE IF NOT EXISTS job_posts (
   cargo_gear_or_engine_req_vi varchar(240),
   onboard_internet varchar(30) NOT NULL DEFAULT 'LIMITED_QUOTA',
   accepts_new_or_cadet boolean NOT NULL DEFAULT false,
+  accepts_cadet boolean NOT NULL DEFAULT false,
+  accepts_first_in_rank boolean NOT NULL DEFAULT false,
   english_requirement_vi varchar(240) NOT NULL DEFAULT 'Giao tiếp hàng hải cơ bản',
   is_urgent boolean NOT NULL DEFAULT false,
   highlights_vi jsonb NOT NULL DEFAULT '[]'::jsonb,
@@ -317,6 +326,7 @@ CREATE TABLE IF NOT EXISTS job_posts (
   applied_count integer NOT NULL DEFAULT 0,
   view_count integer NOT NULL DEFAULT 0,
   status job_status NOT NULL DEFAULT 'ACTIVE',
+  last_hiring_confirmed_at timestamptz NOT NULL DEFAULT now(),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -324,6 +334,7 @@ ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS department varchar(20) NOT NULL D
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS route_label_vi varchar(240) NOT NULL DEFAULT 'Tuyến Nội địa / Châu Á';
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS wage_unit varchar(20) NOT NULL DEFAULT 'PER_MONTH';
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS victualling_allowance_text varchar(120) NOT NULL DEFAULT '10 USD/ngày (hoặc 130.000đ/ngày)';
+ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS victualling_mode varchar(30) NOT NULL DEFAULT 'ONBOARD_CATERING';
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS rejoining_bonus_text varchar(160);
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS work_country_code varchar(8) NOT NULL DEFAULT 'VN';
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS work_region_code varchar(30) NOT NULL DEFAULT 'VIETNAM';
@@ -337,11 +348,14 @@ ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS visa_requirement varchar(40) NOT 
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS cargo_gear_or_engine_req_vi varchar(240);
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS onboard_internet varchar(30) NOT NULL DEFAULT 'LIMITED_QUOTA';
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS accepts_new_or_cadet boolean NOT NULL DEFAULT false;
+ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS accepts_cadet boolean NOT NULL DEFAULT false;
+ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS accepts_first_in_rank boolean NOT NULL DEFAULT false;
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS english_requirement_vi varchar(240) NOT NULL DEFAULT 'Giao tiếp hàng hải cơ bản';
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS highlights_vi jsonb NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS welfare_vi jsonb NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS applied_count integer NOT NULL DEFAULT 0;
 ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS view_count integer NOT NULL DEFAULT 0;
+ALTER TABLE job_posts ADD COLUMN IF NOT EXISTS last_hiring_confirmed_at timestamptz NOT NULL DEFAULT now();
 CREATE INDEX IF NOT EXISTS job_posts_rank_status_idx ON job_posts (rank_code, status);
 CREATE INDEX IF NOT EXISTS job_posts_vessel_type_idx ON job_posts (vessel_type_code);
 CREATE INDEX IF NOT EXISTS job_posts_status_urgent_created_idx ON job_posts (status, is_urgent, created_at);
@@ -629,6 +643,8 @@ CREATE INDEX IF NOT EXISTS interviews_application_idx ON interviews (application
 CREATE TABLE IF NOT EXISTS job_offers (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   application_id uuid NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+  version_number integer NOT NULL DEFAULT 1,
+  previous_offer_id uuid,
   agreed_salary integer NOT NULL,
   currency currency_code NOT NULL,
   victualling_allowance varchar(120),
@@ -637,6 +653,8 @@ CREATE TABLE IF NOT EXISTS job_offers (
   port_agent_contact varchar(160),
   expected_flight_date date,
   contract_months integer NOT NULL,
+  vessel_disclosed_name varchar(140),
+  vessel_disclosed_imo_or_vr varchar(40),
   notes text,
   status varchar(24) NOT NULL DEFAULT 'PENDING',
   responded_at timestamptz,
@@ -644,6 +662,10 @@ CREATE TABLE IF NOT EXISTS job_offers (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS version_number integer NOT NULL DEFAULT 1;
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS previous_offer_id uuid;
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS vessel_disclosed_name varchar(140);
+ALTER TABLE job_offers ADD COLUMN IF NOT EXISTS vessel_disclosed_imo_or_vr varchar(40);
 CREATE INDEX IF NOT EXISTS job_offers_application_idx ON job_offers (application_id);
 
 CREATE TABLE IF NOT EXISTS reviews (

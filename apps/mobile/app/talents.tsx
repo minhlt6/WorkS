@@ -33,7 +33,6 @@ import {
   Card,
   Chip,
   clean,
-  color,
   Dialog,
   Empty,
   Fact,
@@ -49,6 +48,7 @@ import {
   T,
   useCopy,
   useScreenSize,
+  useTheme,
 } from '../src/ui';
 
 const DEPARTMENTS: readonly ('ALL' | MaritimeDepartment)[] = [
@@ -69,6 +69,8 @@ export default function TalentsScreen() {
 
 function Talents() {
   const { compact } = useScreenSize();
+  const { color: palette } = useTheme();
+  const styles = useTalentsStyles(palette);
   const userId = useAuthStore((s) => s.user?.id);
   const role = useAuthStore((s) => s.user?.role);
   const isEmployer = role === 'EMPLOYER';
@@ -665,21 +667,28 @@ function InviteTalentDialog({
   );
 }
 
-const styles = StyleSheet.create({
-  search: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 240,
-    minWidth: 0,
-    maxWidth: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    height: 46,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: color.lineStrong,
-    borderRadius: radius.md,
-    backgroundColor: color.surface,
-  },
-});
+function useTalentsStyles(c: { lineStrong: string; surface: string }) {
+  return useMemo(
+    () =>
+      StyleSheet.create({
+        search: {
+          flexGrow: 1,
+          flexShrink: 1,
+          flexBasis: 240,
+          minWidth: 0,
+          maxWidth: '100%',
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          height: 46,
+          paddingHorizontal: 14,
+          borderWidth: 1,
+          borderColor: c.lineStrong,
+          borderRadius: radius.md,
+          backgroundColor: c.surface,
+        },
+      }),
+    [c.lineStrong, c.surface],
+  );
+}
+

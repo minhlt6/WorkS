@@ -1,4 +1,4 @@
-﻿import { CERTIFICATE_TYPES } from '../certificates';
+import { CERTIFICATE_TYPES } from '../certificates';
 import {
   CREW_NATIONALITY_MODES,
   type CrewNationalityMode,
@@ -698,6 +698,7 @@ const OFFER_STATUS_LABELS: Record<string, LocalizedMap> = {
   PENDING: { vi: 'Chờ thuyền viên xác nhận', en: 'Pending Seafarer', zh: '待船员确认', ja: '船員確認待ち', ko: '선원 확인 대기' },
   ACCEPTED: { vi: 'Đã chấp nhận Offer', en: 'Accepted', zh: '已接受录用', ja: '内定承諾', ko: '오퍼 수락' },
   DECLINED: { vi: 'Đã từ chối Offer', en: 'Declined', zh: '已拒绝录用', ja: '内定辞退', ko: '오퍼 거절' },
+  SUPERSEDED: { vi: 'Đã thay bằng bản mới', en: 'Superseded by newer version', zh: '已被新版本替代', ja: '新版に更新済', ko: '새 버전으로 대체됨' },
 };
 
 const ENDORSEMENT_STATUS_LABELS: Record<string, LocalizedMap> = {
@@ -1125,3 +1126,66 @@ export function getOnboardInternetLabel(
   const entry = ONBOARD_INTERNET_LABELS[key] ?? ONBOARD_INTERNET_LABELS.LIMITED_QUOTA;
   return short ? entry.short[lang] : entry.full[lang];
 }
+
+export type VictuallingModeCode = 'ONBOARD_CATERING' | 'CASH_ALLOWANCE';
+export type SeafarerSeaStatusCode = 'ONBOARD' | 'SHORE_LEAVE' | 'READY_TO_JOIN';
+
+const VICTUALLING_MODE_LABELS: Record<VictuallingModeCode, LocalizedMap> = {
+  ONBOARD_CATERING: {
+    vi: 'Định mức ăn trên tàu',
+    en: 'Onboard catering',
+    zh: '船上伙食标准',
+    ja: '船内食費基準',
+    ko: '선내 부식비 기준',
+  },
+  CASH_ALLOWANCE: {
+    vi: 'Phụ cấp ăn trả tiền mặt',
+    en: 'Cash meal allowance',
+    zh: '伙食补贴发放到手',
+    ja: '食費手当（現金支給）',
+    ko: '식대 현금 지급',
+  },
+};
+
+const SEAFARER_SEA_STATUS_LABELS: Record<SeafarerSeaStatusCode, LocalizedMap> = {
+  ONBOARD: {
+    vi: 'Đang đi tàu',
+    en: 'Currently Onboard',
+    zh: '在船服务中',
+    ja: '乗船中',
+    ko: '승선 중',
+  },
+  SHORE_LEAVE: {
+    vi: 'Đang nghỉ bờ',
+    en: 'On Shore Leave',
+    zh: '休假在岸',
+    ja: '下船休暇中',
+    ko: '하선 휴가 중',
+  },
+  READY_TO_JOIN: {
+    vi: 'Sẵn sàng nhận tàu',
+    en: 'Ready to Join',
+    zh: '随时可登船',
+    ja: '乗船準備完了',
+    ko: '승선 준비 완료',
+  },
+};
+
+export function getVictuallingModeLabel(
+  mode: string | null | undefined,
+  lang: AppLanguage = 'vi',
+): string {
+  const key: VictuallingModeCode =
+    mode === 'CASH_ALLOWANCE' ? 'CASH_ALLOWANCE' : 'ONBOARD_CATERING';
+  return VICTUALLING_MODE_LABELS[key][lang];
+}
+
+export function getSeafarerSeaStatusLabel(
+  status: string | null | undefined,
+  lang: AppLanguage = 'vi',
+): string {
+  const key: SeafarerSeaStatusCode =
+    status === 'ONBOARD' || status === 'SHORE_LEAVE' ? status : 'READY_TO_JOIN';
+  return SEAFARER_SEA_STATUS_LABELS[key][lang];
+}
+

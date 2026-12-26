@@ -12,7 +12,6 @@ import {
   Badge,
   Button,
   Card,
-  color,
   Divider,
   Empty,
   Loading,
@@ -22,6 +21,7 @@ import {
   T,
   Tap,
   useCopy,
+  useTheme,
 } from '../src/ui';
 
 export default function NotificationsScreen() {
@@ -33,6 +33,7 @@ export default function NotificationsScreen() {
 }
 
 function NotificationsCenter() {
+  const { color } = useTheme();
   const userId = useAuthStore((s) => s.user?.id);
   const role = useAuthStore((s) => s.user?.role);
   const queryClient = useQueryClient();

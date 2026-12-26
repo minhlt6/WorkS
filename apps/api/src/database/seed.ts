@@ -671,6 +671,7 @@ export async function seedDatabase(db: DrizzleDatabase): Promise<void> {
       currency: job.currency,
       wageUnit: job.wageUnit ?? 'PER_MONTH',
       victuallingAllowanceText: job.victuallingAllowanceText,
+      victuallingMode: job.victuallingMode ?? 'ONBOARD_CATERING',
       rejoiningBonusText: job.rejoiningBonusText ?? null,
       joiningPortCode: job.joiningPortCode,
       workCountryCode: job.workCountryCode,
@@ -690,6 +691,13 @@ export async function seedDatabase(db: DrizzleDatabase): Promise<void> {
       cargoGearOrEngineReqVi: job.cargoGearOrEngineReqVi ?? null,
       onboardInternet: job.onboardInternet ?? 'LIMITED_QUOTA',
       acceptsNewOrCadet: job.acceptsNewOrCadet,
+      acceptsCadet:
+        job.acceptsCadet !== undefined ? job.acceptsCadet : Boolean(job.acceptsNewOrCadet),
+      acceptsFirstInRank:
+        job.acceptsFirstInRank !== undefined
+          ? job.acceptsFirstInRank
+          : Boolean(job.acceptsNewOrCadet),
+      lastHiringConfirmedAt: new Date(job.lastHiringConfirmedAt ?? job.createdAt),
       englishRequirementVi: job.englishRequirementVi,
       isUrgent: job.isUrgent,
       highlightsVi: job.highlightsVi,
@@ -718,6 +726,7 @@ export async function seedDatabase(db: DrizzleDatabase): Promise<void> {
       target: jobPosts.id,
       set: {
         wageUnit: sql`excluded.wage_unit`,
+        victuallingMode: sql`excluded.victualling_mode`,
         rejoiningBonusText: sql`COALESCE(${jobPosts.rejoiningBonusText}, excluded.rejoining_bonus_text)`,
         vacanciesCount: sql`CASE WHEN ${jobPosts.vacanciesCount} <= 1 THEN excluded.vacancies_count ELSE ${jobPosts.vacanciesCount} END`,
         minVesselTypeExperienceMonths: sql`CASE WHEN ${jobPosts.minVesselTypeExperienceMonths} = 0 THEN excluded.min_vessel_type_experience_months ELSE ${jobPosts.minVesselTypeExperienceMonths} END`,
@@ -726,6 +735,9 @@ export async function seedDatabase(db: DrizzleDatabase): Promise<void> {
         visaRequirement: sql`CASE WHEN ${jobPosts.visaRequirement} = 'NONE' THEN excluded.visa_requirement ELSE ${jobPosts.visaRequirement} END`,
         cargoGearOrEngineReqVi: sql`COALESCE(${jobPosts.cargoGearOrEngineReqVi}, excluded.cargo_gear_or_engine_req_vi)`,
         onboardInternet: sql`CASE WHEN ${jobPosts.onboardInternet} = 'LIMITED_QUOTA' THEN excluded.onboard_internet ELSE ${jobPosts.onboardInternet} END`,
+        acceptsCadet: sql`excluded.accepts_cadet`,
+        acceptsFirstInRank: sql`excluded.accepts_first_in_rank`,
+        lastHiringConfirmedAt: sql`COALESCE(${jobPosts.lastHiringConfirmedAt}, excluded.last_hiring_confirmed_at)`,
       },
     });
   if (certRows.length > 0) {

@@ -168,21 +168,21 @@ flowchart LR
 ## 5. Lộ trình Triển khai Đề xuất cho 1 Lập trình viên
 
 ### Đợt 1 — Quick Wins Tạo Khác Biệt Tức Thì (1–3 ngày/mục, dựa trên dữ liệu sẵn có)
-- [ ] **1.1.** Thanh **"Tìm chuyến hợp với tôi" 3 chạm** trên Hero [`apps/mobile/app/index.tsx`](../apps/mobile/app/index.tsx) (không bắt đăng nhập, lưu cục bộ, hỗ trợ cả Cadet).
-- [ ] **1.2.** Nút & Thẻ **"Phiếu Thông Tin Chuyến Đi gửi Người Nhà" v1** (từ Offer / Chuyến đi, mặc định ẩn lương, xem trước và chia sẻ ảnh/text qua Zalo).
-- [ ] **1.3.** Chuẩn hóa **"Phiếu Nhận Tàu"** trên [`apps/mobile/src/features/jobs/JobRow.tsx`](../apps/mobile/src/features/jobs/JobRow.tsx) (bỏ dấu `+` tiền ăn gây hiểu lầm, đưa lịch nhập tàu & mốc *"Công ty xác nhận còn tuyển X giờ trước"* lên đầu, sửa 4 điểm lệch trong [`packages/maritime-constants/src/matching.ts`](../packages/maritime-constants/src/matching.ts)).
-- [ ] **1.4.** Dải **"Sổ Hải Trình"** trong [`apps/mobile/src/features/vault/CertVault.tsx`](../apps/mobile/src/features/vault/CertVault.tsx) & Khung **"So nhanh 2–3 ứng viên"** cho Crewing.
-- [ ] **1.5.** Nút 1 chạm **"Sao chép IMO → Tra cứu Equasis / Tokyo MoU / ITF"** kèm Checklist kiểm tra tàu ngay trong [`apps/mobile/src/features/jobs/JobDetail.tsx`](../apps/mobile/src/features/jobs/JobDetail.tsx).
+- [x] **1.1.** Thanh **"Tìm chuyến hợp với tôi" 3 chạm** trên Hero [`apps/mobile/app/index.tsx`](../apps/mobile/app/index.tsx) (không bắt đăng nhập, lưu cục bộ, hỗ trợ cả Cadet).
+- [x] **1.2.** Nút & Thẻ **"Phiếu Thông Tin Chuyến Đi gửi Người Nhà" v1** (từ Offer / Chuyến đi, mặc định ẩn lương, xem trước và chia sẻ ảnh/text qua Zalo).
+- [x] **1.3.** Chuẩn hóa **"Phiếu Nhận Tàu"** trên [`apps/mobile/src/features/jobs/JobRow.tsx`](../apps/mobile/src/features/jobs/JobRow.tsx) (bỏ dấu `+` tiền ăn gây hiểu lầm, đưa lịch nhập tàu & mốc *"Công ty xác nhận còn tuyển X giờ trước"* lên đầu, sửa 4 điểm lệch trong [`packages/maritime-constants/src/matching.ts`](../packages/maritime-constants/src/matching.ts)).
+- [x] **1.4.** Dải **"Sổ Hải Trình"** trong [`apps/mobile/src/features/vault/CertVault.tsx`](../apps/mobile/src/features/vault/CertVault.tsx) & Khung **"So nhanh 2–3 ứng viên"** cho Crewing.
+- [x] **1.5.** Nút 1 chạm **"Sao chép IMO → Tra cứu Equasis / Tokyo MoU / ITF"** kèm Checklist kiểm tra tàu ngay trong [`apps/mobile/src/features/jobs/JobDetail.tsx`](../apps/mobile/src/features/jobs/JobDetail.tsx).
 
 ### Đợt 2 — Vũ khí Tăng trưởng Zalo & Bảo chứng Thỏa thuận
-- [ ] **2.1.** Ô **"Dán tin tuyển Zalo viết tắt → Tự dựng nháp tin đăng + Xuất thẻ chia sẻ & Link Web nhẹ"** trong [`apps/mobile/src/features/employer/PostJob.tsx`](../apps/mobile/src/features/employer/PostJob.tsx).
-- [ ] **2.2.** **Offer có lịch sử phiên bản (`Versioned Offer Diff`)** & Mở khóa tên tàu bắt buộc trước khi chốt Offer.
-- [ ] **2.3.** **Chế độ "Mạng Biển" (At-Sea Data Saver)**: Điều phối tự tải OTA ở [`apps/mobile/src/services/ota-updater.ts`](../apps/mobile/src/services/ota-updater.ts), hiện dung lượng file scan trước khi tải, và thanh trạng thái gửi đơn 4 bước trung thực.
+- [x] **2.1.** Ô **"Dán tin tuyển Zalo viết tắt → Tự dựng nháp tin đăng + Xuất thẻ chia sẻ & Link Web nhẹ"** trong [`apps/mobile/src/features/employer/PostJob.tsx`](../apps/mobile/src/features/employer/PostJob.tsx).
+- [x] **2.2.** **Offer có lịch sử phiên bản (`Versioned Offer Diff`)** & Mở khóa tên tàu bắt buộc trước khi chốt Offer.
+- [x] **2.3.** **Chế độ "Mạng Biển" (At-Sea Data Saver)**: Điều phối tự tải OTA ở [`apps/mobile/src/services/ota-updater.ts`](../apps/mobile/src/services/ota-updater.ts), hiện dung lượng file scan trước khi tải, và thanh trạng thái gửi đơn 4 bước trung thực.
 
 ### Đợt 3 — Giữ chân Thuyền viên Trọn Vòng đời & Chế độ Dịu mắt Hoàn chỉnh
-- [ ] **3.1.** Khối **"Sổ Chuyến Hiện Tại" & Checklist Giấy tờ theo Đợt Nghỉ Bờ** (nối tự động `Offer đã nhận → Chuyến đang đi → Nhật ký đi biển → CV`).
-- [ ] **3.2.** **Hệ Theme động (`Sáng` / `Tối` / `Ánh sáng thấp trên biển`)** refactor toàn diện hệ token màu tĩnh trong [`apps/mobile/src/ui/theme.ts`](../apps/mobile/src/ui/theme.ts).
-- [ ] **3.3.** **Nhập nhiều giấy tờ vào hàng đợi nháp (`Batch Certificate Draft Queue`)** kết nối OCR để thuyền viên chỉ cần kiểm tra và bấm xác nhận.
+- [x] **3.1.** Khối **"Sổ Chuyến Hiện Tại" & Checklist Giấy tờ theo Đợt Nghỉ Bờ** (nối tự động `Offer đã nhận → Chuyến đang đi → Nhật ký đi biển → CV`).
+- [x] **3.2.** **Hệ Theme động (`Sáng` / `Tối` / `Ánh sáng thấp trên biển`)** refactor toàn diện hệ token màu tĩnh trong [`apps/mobile/src/ui/theme.ts`](../apps/mobile/src/ui/theme.ts).
+- [x] **3.3.** **Nhập nhiều giấy tờ vào hàng đợi nháp (`Batch Certificate Draft Queue`)** kết nối OCR để thuyền viên chỉ cần kiểm tra và bấm xác nhận.
 
 ---
 

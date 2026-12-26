@@ -16,6 +16,8 @@ export interface JobFilters {
   urgentOnly: boolean;
   openGlobalOnly: boolean;
   acceptsNewOnly: boolean;
+  acceptsCadetOnly: boolean;
+  acceptsFirstInRankOnly: boolean;
 }
 
 export const EMPTY_FILTERS: JobFilters = {
@@ -27,6 +29,8 @@ export const EMPTY_FILTERS: JobFilters = {
   urgentOnly: false,
   openGlobalOnly: false,
   acceptsNewOnly: false,
+  acceptsCadetOnly: false,
+  acceptsFirstInRankOnly: false,
 };
 
 export const DWT_BANDS = [

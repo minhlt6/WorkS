@@ -1,8 +1,11 @@
 import Constants from 'expo-constants';
 import { getCvUiDictionary } from '@crewlink/maritime-constants';
 import type {
+  ApplyToJobInput,
   AuthSessionResponse,
   AuthUserDto,
+  BatchCertificateOcrDraftInput,
+  BatchCertificateOcrDraftResponseDto,
   ChangePasswordInput,
   ChatMessageDto,
   ChatThreadDto,
@@ -48,6 +51,8 @@ import type {
   SeafarerCertificateDto,
   SeafarerTalentDto,
   SendChatMessageInput,
+  SignOffVoyageInput,
+  SignOffVoyageResponseDto,
   StorageFolder,
   TalentUnlockResponseDto,
   UpdateApplicationInput,
@@ -411,6 +416,18 @@ export const api = {
         authenticated: true,
         body: JSON.stringify(body),
       }),
+    extractBatchCertificateDrafts: (body: BatchCertificateOcrDraftInput) =>
+      apiRequest<BatchCertificateOcrDraftResponseDto>('/seafarer/certificates/ocr-draft', {
+        method: 'POST',
+        authenticated: true,
+        body: JSON.stringify(body),
+      }),
+    signOffVoyage: (id: string, body: SignOffVoyageInput) =>
+      apiRequest<SignOffVoyageResponseDto>(`/seafarer/voyages/${id}/sign-off`, {
+        method: 'POST',
+        authenticated: true,
+        body: JSON.stringify(body),
+      }),
   },
 
   employer: {
@@ -434,6 +451,11 @@ export const api = {
         method: 'PATCH',
         authenticated: true,
         body: JSON.stringify(body),
+      }),
+    confirmJobHiring: (id: string) =>
+      apiRequest<MaritimeJobListingDto>(`/employer/jobs/${id}/confirm-hiring`, {
+        method: 'POST',
+        authenticated: true,
       }),
     duplicateJob: (id: string) =>
       apiRequest<MaritimeJobListingDto>(`/employer/jobs/${id}/duplicate`, {
@@ -522,6 +544,12 @@ export const api = {
   },
 
   applications: {
+    applyToJob: (jobId: string, body: ApplyToJobInput) =>
+      apiRequest<JobApplicationDto>(`/jobs/${jobId}/apply`, {
+        method: 'POST',
+        authenticated: true,
+        body: JSON.stringify(body),
+      }),
     listApplications: (jobId?: string) =>
       apiRequest<JobApplicationDto[]>(
         jobId ? `/applications?jobId=${encodeURIComponent(jobId)}` : '/applications',

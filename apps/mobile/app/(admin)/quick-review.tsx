@@ -144,6 +144,10 @@ function OtaCheck() {
     DEV_MODE: t.otaMsgDevMode,
     REQUIRES_NATIVE_UPGRADE: t.otaMsgRequiresUpgrade,
     OTA_DOWNLOADED_READY: t.otaMsgDownloadedReady,
+    DEFERRED_AT_SEA:
+      language === 'vi'
+        ? 'Đã tạm hoãn tự tải gói OTA vì đang BẬT Chế độ Mạng biển (tiết kiệm băng thông tàu).'
+        : 'Deferred automatic OTA download because At-Sea Data Saver mode is ON.',
     UP_TO_DATE: t.otaMsgUpToDate,
     OFFLINE_OR_SKIPPED: t.otaMsgOffline,
   };

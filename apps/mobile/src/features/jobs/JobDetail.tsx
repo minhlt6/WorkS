@@ -4,6 +4,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import {
   CERTIFICATE_TYPES,
   evaluateCertificateExpiry,
+  formatHiringConfirmationFreshnessVi,
   formatJoiningCountdown,
   formatMaritimeSalary,
   getCertificateName,
@@ -14,6 +15,7 @@ import {
   getPortName,
   getRankName,
   getVesselTypeName,
+  getVictuallingModeLabel,
   getVisaRequirementLabel,
   localizeFlagState,
   localizeJobContent,
@@ -23,13 +25,13 @@ import type { JobApplicationDto, MaritimeJobListingDto } from '@crewlink/shared-
 import { useM5Copy } from '../../constants/m5-i18n';
 import { useAuthStore } from '../../store/auth.store';
 import { useI18n } from '../../store/language.store';
+import { useNetworkModeStore } from '../../store/network-mode.store';
 import { useSeafarerStore } from '../../store/seafarer.store';
 import {
   Badge,
   Button,
   Card,
   clean,
-  color,
   Divider,
   Fact,
   Icon,
@@ -39,9 +41,13 @@ import {
   space,
   T,
   useScreenSize,
+  useTheme,
 } from '../../ui';
 import { MlcReportDialog, ReviewsListDialog } from '../trust/TrustDialogs';
+import { VesselSafetyLookupBox } from '../voyage/VesselSafetyLookupBox';
+import { ZaloJobShareDialog } from '../voyage/ZaloJobShareDialog';
 import { ApplyDialog } from './ApplyDialog';
+import { SubmissionTraceBar } from './SubmissionTraceBar';
 
 export function JobDetail({
   job,
@@ -53,10 +59,13 @@ export function JobDetail({
   style?: StyleProp<ViewStyle>;
 }) {
   const { compact } = useScreenSize();
+  const { color } = useTheme();
   const role = useAuthStore((s) => s.user?.role);
   const isSaved = useSeafarerStore((s) => s.savedJobIds.includes(job.id));
   const toggleSavedJob = useSeafarerStore((s) => s.toggleSavedJob);
+  const submissionTrace = useNetworkModeStore((s) => s.submissionTraces[job.id]);
   const { language, dict, fmt } = useI18n();
+  const isVi = language === 'vi';
   const life = getLifecycleDictionary(language).myJobsExtended;
   const m5 = useM5Copy();
   const t = dict.jobDetail;
@@ -65,6 +74,7 @@ export function JobDetail({
   const [submitted, setSubmitted] = useState<JobApplicationDto | null>(null);
   const [reportingMlc, setReportingMlc] = useState(false);
   const [reviewsOpen, setReviewsOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const isSeafarer = role === 'SEAFARER';
   const loc = localizeJobContent(job, language);
@@ -72,13 +82,41 @@ export function JobDetail({
   const v = job.vessel;
   const vacancies = job.vacanciesCount ?? 1;
 
+  const victuallingLabel = getVictuallingModeLabel(
+    job.victuallingMode ?? 'ONBOARD_CATERING',
+    language,
+  );
+  const freshnessText = isVi
+    ? formatHiringConfirmationFreshnessVi(job.lastHiringConfirmedAt, job.createdAt)
+    : 'Still hiring — Confirmed by crewing desk';
+
+  const entryPolicyParts: string[] = [];
+  if (job.acceptsCadet) {
+    entryPolicyParts.push(isVi ? 'Nhận Thực tập sinh (Cadet)' : 'Accepts Cadets');
+  }
+  if (job.acceptsFirstInRank) {
+    entryPolicyParts.push(isVi ? 'Nhận Người mới lên chức (First-in-Rank)' : 'Accepts First-in-Rank');
+  }
+  if (entryPolicyParts.length === 0 && job.acceptsNewOrCadet) {
+    entryPolicyParts.push(m5('openToNewRank'));
+  }
+
   const facts: [string, string][] = [
     [
       t.specPortDateLabel,
       `${getPortName(job.joiningPortCode, language)}, ${getCountryName(job.workCountryCode, language)} • ${job.estimatedSignOnDate}`,
     ],
     [t.specRouteEnglishLabel, loc.routeLabel || '—'],
-    [t.specVesselNameLabel, v ? `${v.name} (${v.imoOrVrNumber})` : t.specVesselFallback],
+    [
+      t.specVesselNameLabel,
+      v
+        ? `${v.name} (${v.imoOrVrNumber})`
+        : job.hideVesselName
+          ? isVi
+            ? 'Tạm ẩn ngoài sàn (Bắt buộc mở khóa Tên tàu + IMO trước khi chốt Offer)'
+            : 'Masked publicly (Mandatory disclosure before Offer acceptance)'
+          : t.specVesselFallback,
+    ],
     [
       v ? t.specVesselTypeFlagLabel : dict.webAdmin.colPositionVessel,
       getVesselTypeName(job.vesselTypeCode, language) +
@@ -97,10 +135,10 @@ export function JobDetail({
   const screeningFacts: [string, string][] = [
     [
       m5('rankExpLabel'),
-      job.acceptsNewOrCadet && job.minRankExperienceMonths <= 0
-        ? m5('openToNewRank')
+      entryPolicyParts.length > 0 && job.minRankExperienceMonths <= 0
+        ? entryPolicyParts.join(' • ')
         : fmt(m5('monthsMinFmt'), { months: job.minRankExperienceMonths }) +
-          (job.acceptsNewOrCadet ? ` (${m5('openToNewRank')})` : ''),
+          (entryPolicyParts.length > 0 ? ` (${entryPolicyParts.join(' • ')})` : ''),
     ],
     [
       m5('vesselExpLabel'),
@@ -129,8 +167,15 @@ export function JobDetail({
       <View style={{ gap: space.md }}>
         <Row wrap gap={6}>
           {job.isUrgent && <Badge tone="urgent" label={clean(dict.jobBoard.quickUrgent)} />}
+          <Badge tone="ok" label={`🟢 ${freshnessText}`} />
           <Badge tone={joining.isSoon ? 'sand' : 'neutral'} label={joining.label} />
           <Badge label={clean(getCrewNationalityLabel(job.crewNationalityMode ?? 'OPEN_GLOBAL', language, true))} />
+          {job.acceptsCadet && (
+            <Badge tone="primary" label={isVi ? 'Nhận Thực tập (Cadet)' : 'Accepts Cadet'} />
+          )}
+          {job.acceptsFirstInRank && (
+            <Badge tone="primary" label={isVi ? 'Nhận Mới lên chức' : 'First-in-Rank OK'} />
+          )}
         </Row>
         <T variant="h1">{loc.title}</T>
         <Row wrap gap={6}>
@@ -161,7 +206,9 @@ export function JobDetail({
             )}
           </T>
           {loc.victuallingAllowance ? (
-            <T variant="small" tone="inkSoft">{`${t.mealAllowancePrefix}: ${loc.victuallingAllowance}`}</T>
+            <T variant="small" tone={job.victuallingMode === 'CASH_ALLOWANCE' ? 'ok' : 'inkSoft'}>
+              {`${victuallingLabel}: ${loc.victuallingAllowance}`}
+            </T>
           ) : null}
           {job.rejoiningBonusText ? (
             <T variant="small" tone="ok">{`${m5('rejoiningBonusLabel')}: ${job.rejoiningBonusText}`}</T>
@@ -210,6 +257,14 @@ export function JobDetail({
             onPress={() => toggleSavedJob(job.id)}
           />
         )}
+        <Button
+          testID="job-detail-share-zalo-btn"
+          kind="secondary"
+          size={compact ? 'md' : 'lg'}
+          icon="share-2"
+          label={isVi ? 'Gửi anh em (Zalo)' : 'Share Card'}
+          onPress={() => setShareOpen(true)}
+        />
         {role && (
           <Button
             kind="secondary"
@@ -237,6 +292,10 @@ export function JobDetail({
         )}
       </Row>
 
+      {isSeafarer && submissionTrace && (
+        <SubmissionTraceBar step={submissionTrace.step} errorVi={submissionTrace.errorVi} />
+      )}
+
       {isSeafarer && submitted && (
         <Notice tone="ok" title={fmt(clean(t.applySuccessTitle), { score: submitted.matchScore })}>
           <T variant="small">{fmt(t.applySuccessSub, { company: loc.companyName })}</T>
@@ -262,6 +321,13 @@ export function JobDetail({
       )}
 
       {isSeafarer && match && <MatchSection job={job} match={match} />}
+
+      {/* Đợt 1 - Mục 1.5: Nút 1 chạm Sao chép IMO -> Tra cứu Equasis / Tokyo MoU / ITF + Checklist 4 điểm */}
+      <VesselSafetyLookupBox
+        scopeKey={`job_${job.id}`}
+        vessel={v}
+        hideVesselName={job.hideVesselName}
+      />
 
       <Section title={t.specSectionHeading}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: compact ? space.md : space.lg, minWidth: 0 }}>
@@ -329,6 +395,11 @@ export function JobDetail({
           }}
         />
       )}
+      <ZaloJobShareDialog
+        job={job}
+        visible={shareOpen}
+        onClose={() => setShareOpen(false)}
+      />
       <ReviewsListDialog
         visible={reviewsOpen}
         targetType="COMPANY"
@@ -352,13 +423,16 @@ export function JobDetail({
 function MatchSection({ job, match }: { job: MaritimeJobListingDto; match: QualificationMatchResult }) {
   const certificates = useSeafarerStore((s) => s.certificates);
   const { language, dict, fmt } = useI18n();
+  const isVi = language === 'vi';
   const t = dict.jobDetail;
+  const needsVerifySet = new Set(match.needsVerificationCertCodes ?? []);
+
   return (
     <Section title={t.matchSectionHeading}>
       <View style={{ gap: space.sm }}>
         <Row gap={space.md} wrap>
           <T variant="h1" tone={match.totalScore >= 75 ? 'ok' : 'ink'}>
-            {`${match.totalScore}%`}
+            {`${match.totalScore}/100`}
           </T>
           <T variant="small" tone="inkSoft" style={{ flexGrow: 1, flexBasis: 240 }}>
             {fmt(t.matchBreakdown, {
@@ -377,15 +451,26 @@ function MatchSection({ job, match }: { job: MaritimeJobListingDto; match: Quali
       </View>
       <View>
         {job.requiredCertCodes.map((code, i) => {
+          const isNeedsVerify = needsVerifySet.has(code);
+          const isMatched = match.matchedCertCodes.includes(code);
           const owned = certificates.find((c) => c.certTypeCode === code);
           const expiry = owned ? evaluateCertificateExpiry(owned.expiryDate) : null;
-          const [tone, label] = !expiry
-            ? (['neutral', t.certMissing] as const)
-            : expiry.state === 'EXPIRED'
-              ? (['danger', t.certExpired] as const)
-              : expiry.state === 'EXPIRING_SOON'
-                ? (['sand', fmt(t.certExpiringDays, { days: expiry.daysRemaining ?? 0 })] as const)
-                : (['ok', t.certValid] as const);
+          const [tone, label] = isNeedsVerify
+            ? ([
+                'sand',
+                isVi
+                  ? 'Cần kiểm tra thêm hạng bằng / giới hạn GT-kW'
+                  : 'Needs grade/tonnage verification',
+              ] as const)
+            : isMatched && !owned
+              ? (['ok', t.certValid] as const)
+              : !expiry
+                ? (['neutral', t.certMissing] as const)
+                : expiry.state === 'EXPIRED'
+                  ? (['danger', t.certExpired] as const)
+                  : expiry.state === 'EXPIRING_SOON'
+                    ? (['sand', fmt(t.certExpiringDays, { days: expiry.daysRemaining ?? 0 })] as const)
+                    : (['ok', t.certValid] as const);
           return (
             <View key={code}>
               {i > 0 && <Divider />}
@@ -402,7 +487,7 @@ function MatchSection({ job, match }: { job: MaritimeJobListingDto; match: Quali
           );
         })}
       </View>
-      {match.missingOrExpiredCertCodes.length > 0 && (
+      {(match.missingOrExpiredCertCodes.length > 0 || needsVerifySet.size > 0) && (
         <Row wrap gap={space.md}>
           <T variant="small" tone="inkSoft" style={{ flexGrow: 1, flexBasis: 260 }}>
             {t.vaultPromptText}
@@ -420,6 +505,7 @@ function MatchSection({ job, match }: { job: MaritimeJobListingDto; match: Quali
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  const { color } = useTheme();
   return (
     <View style={{ gap: space.lg, paddingTop: space.xl, borderTopWidth: 1, borderTopColor: color.line }}>
       <T variant="h2">{title}</T>

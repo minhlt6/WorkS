@@ -22,6 +22,13 @@
       "when": 1798306659157,
       "tag": "0002_abandoned_dragon_lord",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798313753069,
+      "tag": "0003_nebulous_thunderbolt",
+      "breakpoints": true
     }
   ]
 }

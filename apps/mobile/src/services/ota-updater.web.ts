@@ -1,21 +1,24 @@
 import Constants from 'expo-constants';
 import { BRAND_CONFIG } from '@crewlink/maritime-constants';
 import type { AppVersionPolicyResponse } from '@crewlink/shared-types';
+import { useNetworkModeStore } from '../store/network-mode.store';
 import { apiRequest } from './api-client';
+import type { CheckOtaOptions, OtaCheckOutcome } from './ota-updater';
 
-export interface OtaCheckOutcome {
-  status:
-    | 'DEV_MODE'
-    | 'REQUIRES_NATIVE_UPGRADE'
-    | 'OTA_DOWNLOADED_READY'
-    | 'UP_TO_DATE'
-    | 'OFFLINE_OR_SKIPPED';
-  messageVi: string;
-  storeOrApkUrl?: string | null;
-}
+export type { CheckOtaOptions, OtaCheckOutcome };
 
-export async function checkAppAndOtaUpdates(): Promise<OtaCheckOutcome> {
+export async function checkAppAndOtaUpdates(options?: CheckOtaOptions): Promise<OtaCheckOutcome> {
   const nativeVersion = Constants.expoConfig?.version ?? BRAND_CONFIG.defaultNativeVersion;
+  const netState = useNetworkModeStore.getState();
+
+  if (netState.atSeaMode && !options?.forceDownloadEvenAtSea) {
+    netState.setOtaDeferredByAtSea(true);
+    return {
+      status: 'DEFERRED_AT_SEA',
+      messageVi:
+        'Đã tạm hoãn kiểm tra & tự tải bản cập nhật OTA để tiết kiệm data vệ tinh trên tàu (Chế độ Mạng Biển đang BẬT).',
+    };
+  }
 
   try {
     const policy = await apiRequest<AppVersionPolicyResponse>(
@@ -30,6 +33,7 @@ export async function checkAppAndOtaUpdates(): Promise<OtaCheckOutcome> {
       };
     }
 
+    netState.setOtaDeferredByAtSea(false);
     return {
       status: 'UP_TO_DATE',
       messageVi: `Kết nối Backend API thành công! Phiên bản Native ${nativeVersion} hợp lệ (Kênh OTA: ${policy.otaChannel}). Trên bản cài APK/IPA độc lập, expo-updates sẽ tự tải gói vá ngầm mà không cần tải lại App.`,

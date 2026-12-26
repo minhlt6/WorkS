@@ -16,9 +16,13 @@ import { checkAppAndOtaUpdates } from '../src/services/ota-updater';
 import { queryClient } from '../src/services/query-client';
 import { useAuthStore } from '../src/store/auth.store';
 import { useLanguageStore } from '../src/store/language.store';
+import { useNetworkModeStore } from '../src/store/network-mode.store';
 import { useSeafarerStore } from '../src/store/seafarer.store';
+import { useThemeStore } from '../src/store/theme.store';
+import { useTheme } from '../src/ui';
 
 export default function RootLayout() {
+  const { isDark } = useTheme();
   const [fontsLoaded, fontError] = useFonts({
     ...Feather.font,
     BeVietnamPro_400Regular,
@@ -30,13 +34,15 @@ export default function RootLayout() {
   useEffect(() => {
     void (async () => {
       await Promise.all([
+        useThemeStore.getState().hydrateTheme(),
+        useNetworkModeStore.getState().hydrateNetworkMode(),
         useLanguageStore.getState().hydrateLanguage(),
         useAuthStore.getState().hydrate(),
       ]);
       const user = useAuthStore.getState().user;
       if (user?.role === 'SEAFARER') void useSeafarerStore.getState().loadVault(user.id);
+      void checkAppAndOtaUpdates();
     })();
-    void checkAppAndOtaUpdates();
   }, []);
 
   useEffect(() => {
@@ -68,7 +74,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <StatusBar style="dark" />
+        <StatusBar style={isDark ? 'light' : 'dark'} />
         <AppShell>
           <Slot />
         </AppShell>

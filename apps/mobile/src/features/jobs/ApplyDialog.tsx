@@ -10,12 +10,28 @@ import {
   localizeCvDocumentForDisplay,
   localizeFreeSeafarerText,
 } from '@crewlink/maritime-constants';
-import type { JobApplicationDto, MaritimeJobListingDto } from '@crewlink/shared-types';
-import { apiRequest } from '../../services/api-client';
+import type { ApplyToJobInput, JobApplicationDto, MaritimeJobListingDto } from '@crewlink/shared-types';
+import { api } from '../../services/api-client';
 import { useI18n } from '../../store/language.store';
+import { useNetworkModeStore } from '../../store/network-mode.store';
 import { useSeafarerStore } from '../../store/seafarer.store';
 import { Button, Checkbox, Chip, clean, Dialog, Field, Input, Notice, Row, Select, space, T, useCopy } from '../../ui';
 import { CvPreview } from '../cv/CvPreview';
+import { SubmissionTraceBar } from './SubmissionTraceBar';
+
+function isLikelyOfflineOrTimeoutError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const msg = err.message.toLowerCase();
+  return (
+    err.name === 'AbortError' ||
+    msg.includes('network') ||
+    msg.includes('failed to fetch') ||
+    msg.includes('load failed') ||
+    msg.includes('abort') ||
+    msg.includes('timeout') ||
+    msg.includes('offline')
+  );
+}
 
 export function ApplyDialog({
   job,
@@ -35,9 +51,18 @@ export function ApplyDialog({
   const t = dict.jobDetail;
   const x = extra.jobDetailApply;
 
+  const trace = useNetworkModeStore((st) => st.submissionTraces[job.id]);
+  const setSubmissionTrace = useNetworkModeStore((st) => st.setSubmissionTrace);
+  const enqueueOfflineApplication = useNetworkModeStore((st) => st.enqueueOfflineApplication);
+  const removeQueuedApplication = useNetworkModeStore((st) => st.removeQueuedApplication);
+  const queuedItem = useNetworkModeStore((st) =>
+    st.queuedApplications.find((q) => q.jobId === job.id),
+  );
+
   const [editedNote, setEditedNote] = useState<string | null>(null);
   const [shareDocs, setShareDocs] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [queuedSuccessMsg, setQueuedSuccessMsg] = useState<string | null>(null);
   const [pickedCvId, setPickedCvId] = useState('');
   const [showCv, setShowCv] = useState(false);
 
@@ -64,47 +89,96 @@ export function ApplyDialog({
     seaServicesCount: s.seaServices.length,
   });
 
+  const buildPayload = (): ApplyToJobInput => ({
+    candidateName: s.fullName.trim(),
+    candidateEmail: s.email.trim(),
+    candidatePhone: s.phone.trim(),
+    currentRankCode: rankCode,
+    readyToJoinDate: s.readyToJoinDate || null,
+    totalSeaMonths: seaMonths,
+    homeCityVi: s.homeCityVi.trim() || undefined,
+    seamanBookNumber: s.seamanBookNumber.trim() || undefined,
+    certificateGradeVi: s.certificateGradeVi.trim() || undefined,
+    englishLevelVi: s.englishLevelVi.trim() || undefined,
+    bio: (cv?.summaryText || s.bio).trim() || undefined,
+    templateIdUsed: cv?.sourceTemplateId ?? s.appliedTemplateId ?? undefined,
+    attachedCvId: cv?.id,
+    attachedCvTitle: cv?.cvTitle,
+    attachedCvSnapshot: cv
+      ? {
+          ...cv,
+          hiddenSections: cv.hiddenSections ?? [],
+          sectionOrder: cv.sectionOrder ?? [
+            'SUMMARY',
+            'EXPERIENCE',
+            'CERTIFICATES',
+            'EDUCATION',
+            'SKILLS',
+            'REFERENCES',
+          ],
+          hiddenPersonalFields: cv.hiddenPersonalFields ?? [],
+          customPersonalFields: cv.customPersonalFields ?? [],
+          customSections: cv.customSections ?? [],
+        }
+      : undefined,
+    coverNote,
+    sharePrivateDocs: shareDocs,
+    certificates: s.certificates.map(({ certTypeCode, expiryDate }) => ({ certTypeCode, expiryDate })),
+    seaServices: s.seaServices.map((v) => ({
+      rankCode: v.rankCode,
+      vesselTypeCode: v.vesselTypeCode,
+      dwt: v.dwt,
+      engineKw: v.engineKw,
+      monthsServed: v.monthsServed,
+    })),
+  });
+
   const apply = useMutation({
-    mutationFn: () =>
-      apiRequest<JobApplicationDto>(`/jobs/${job.id}/apply`, {
-        method: 'POST',
-        authenticated: true,
-        body: JSON.stringify({
-          candidateName: s.fullName.trim(),
-          candidateEmail: s.email.trim(),
-          candidatePhone: s.phone.trim(),
-          currentRankCode: rankCode,
-          readyToJoinDate: s.readyToJoinDate || null,
-          totalSeaMonths: seaMonths,
-          homeCityVi: s.homeCityVi.trim() || undefined,
-          seamanBookNumber: s.seamanBookNumber.trim() || undefined,
-          certificateGradeVi: s.certificateGradeVi.trim() || undefined,
-          englishLevelVi: s.englishLevelVi.trim() || undefined,
-          bio: (cv?.summaryText || s.bio).trim() || undefined,
-          templateIdUsed: cv?.sourceTemplateId ?? s.appliedTemplateId ?? undefined,
-          attachedCvId: cv?.id,
-          attachedCvTitle: cv?.cvTitle,
-          attachedCvSnapshot: cv ?? undefined,
-          coverNote,
-          sharePrivateDocs: shareDocs,
-          certificates: s.certificates.map(({ certTypeCode, expiryDate }) => ({ certTypeCode, expiryDate })),
-          seaServices: s.seaServices.map((v) => ({
-            rankCode: v.rankCode,
-            vesselTypeCode: v.vesselTypeCode,
-            dwt: v.dwt,
-            engineKw: v.engineKw,
-            monthsServed: v.monthsServed,
-          })),
-        }),
-      }),
-    onSuccess: (app) => {
+    mutationFn: async () => {
+      const payload = buildPayload();
+      setSubmissionTrace(job.id, 'SAVED_LOCAL');
+      setSubmissionTrace(job.id, 'SENDING');
+      try {
+        const app = await api.applications.applyToJob(job.id, payload);
+        if (queuedItem) {
+          await removeQueuedApplication(queuedItem.queueId);
+        }
+        setSubmissionTrace(job.id, 'SERVER_RECEIVED', { applicationId: app.id });
+        return { kind: 'SENT' as const, app };
+      } catch (err) {
+        if (isLikelyOfflineOrTimeoutError(err)) {
+          await enqueueOfflineApplication({
+            jobId: job.id,
+            jobTitle: job.title,
+            companyName: job.company.name,
+            payload,
+            lastErrorVi:
+              language === 'vi'
+                ? 'Sóng yếu hoặc mất kết nối mạng vệ tinh'
+                : 'Weak signal or offline connection',
+          });
+          return { kind: 'QUEUED' as const };
+        }
+        throw err;
+      }
+    },
+    onSuccess: (res) => {
+      if (res.kind === 'QUEUED') {
+        setQueuedSuccessMsg(
+          language === 'vi'
+            ? 'Đã lưu đơn ứng tuyển an toàn trên máy! Khi tàu vào vùng có sóng hoặc bật Wi-Fi, bấm "Gửi đơn ngay" trên thanh Mạng Biển để hoàn tất.'
+            : 'Application saved safely on your device! Tap "Send queued now" on the top bar when signal returns.',
+        );
+        return;
+      }
       void queryClient.invalidateQueries({ queryKey: ['marketplace-jobs'] });
       void queryClient.invalidateQueries({ queryKey: ['marketplace-applications'] });
-      onSubmitted(app);
+      onSubmitted(res.app);
     },
   });
 
   const submit = () => {
+    setQueuedSuccessMsg(null);
     const problem =
       s.fullName.trim().length < 2
         ? x.errFullName
@@ -115,6 +189,31 @@ export function ApplyDialog({
             : null;
     setError(problem);
     if (!problem) apply.mutate();
+  };
+
+  const saveOfflineExplicitly = async () => {
+    const problem =
+      s.fullName.trim().length < 2
+        ? x.errFullName
+        : s.phone.trim().length < 8
+          ? x.errPhone
+          : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email.trim())
+            ? x.errEmail
+            : null;
+    setError(problem);
+    if (problem) return;
+    await enqueueOfflineApplication({
+      jobId: job.id,
+      jobTitle: job.title,
+      companyName: job.company.name,
+      payload: buildPayload(),
+      lastErrorVi: null,
+    });
+    setQueuedSuccessMsg(
+      language === 'vi'
+        ? 'Đã lưu đơn vào hàng đợi trên máy (Chờ gửi khi có sóng).'
+        : 'Saved application to offline device queue.',
+    );
   };
 
   const failure =
@@ -135,10 +234,18 @@ export function ApplyDialog({
       footer={
         <>
           <Button kind="ghost" label={c('cancel')} onPress={onClose} />
+          <Button
+            kind="secondary"
+            icon="wifi-off"
+            label={language === 'vi' ? 'Lưu máy chờ sóng' : 'Queue offline'}
+            onPress={() => void saveOfflineExplicitly()}
+          />
           <Button loading={apply.isPending} label={t.confirmApplyBtn} onPress={submit} />
         </>
       }
     >
+      {trace && <SubmissionTraceBar step={trace.step} errorVi={trace.errorVi} />}
+      {queuedSuccessMsg && <Notice tone="ok">{queuedSuccessMsg}</Notice>}
       {failure && <Notice tone="danger">{failure}</Notice>}
       {completeness.scorePercent < 100 && (
         <Notice tone="sand" title={fmt(x.completenessPill, { score: completeness.scorePercent })}>

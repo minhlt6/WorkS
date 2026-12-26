@@ -13,7 +13,7 @@ import {
 } from '@crewlink/maritime-constants';
 import { useI18n } from '../../store/language.store';
 import type { RecentJobSearchItem } from '../../store/seafarer.store';
-import { Button, Checkbox, Chip, clean, color, Dialog, Input, radius, Row, space, T, Tap } from '../../ui';
+import { Button, Checkbox, Chip, clean, Dialog, Input, radius, Row, space, T, Tap, useTheme } from '../../ui';
 import { describeWorkplace, type Workplace } from './filters';
 
 const ANYWHERE: Workplace = { region: 'ALL', country: 'ALL', port: 'ALL' };
@@ -36,10 +36,30 @@ export function LocationDialog({
   onApply: (next: Workplace, openGlobalOnly: boolean) => void;
 }) {
   const { language, extra, fmt } = useI18n();
+  const { color } = useTheme();
   const t = extra.locationModal;
   const [draft, setDraft] = useState<Workplace>(value);
   const [openGlobal, setOpenGlobal] = useState(openGlobalOnly);
   const [query, setQuery] = useState('');
+
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        country: {
+          flexGrow: 1,
+          flexShrink: 1,
+          flexBasis: 200,
+          minWidth: 0,
+          maxWidth: '100%',
+          gap: 2,
+          padding: space.md,
+          borderWidth: 1,
+          borderColor: color.line,
+          borderRadius: radius.md,
+        },
+      }),
+    [color.line],
+  );
 
   useEffect(() => {
     if (!visible) return;
@@ -241,18 +261,3 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  country: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 200,
-    minWidth: 0,
-    maxWidth: '100%',
-    gap: 2,
-    padding: space.md,
-    borderWidth: 1,
-    borderColor: color.line,
-    borderRadius: radius.md,
-  },
-});

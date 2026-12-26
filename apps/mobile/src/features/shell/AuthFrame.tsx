@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { BRAND_CONFIG } from '@crewlink/maritime-constants';
 import { useI18n } from '../../store/language.store';
-import { bp, color, Icon, Row, space, T, useCopy, type IconName } from '../../ui';
+import { bp, Icon, Row, space, T, useCopy, useTheme, type IconName } from '../../ui';
 
 const CONTOURS = [260, 420, 580, 760, 960];
 
@@ -11,6 +11,23 @@ export function AuthFrame({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions();
   const c = useCopy();
   const { dict } = useI18n();
+  const { color } = useTheme();
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        aside: {
+          flex: 1,
+          justifyContent: 'center',
+          paddingHorizontal: 64,
+          backgroundColor: color.primaryDeep,
+          overflow: 'hidden',
+        },
+        contour: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(183,211,232,0.2)' },
+        formWrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
+      }),
+    [color],
+  );
+
   const points: { icon: IconName; text: string }[] = [
     { icon: 'check-square', text: c('authPitch1') },
     { icon: 'file-text', text: c('authPitch2') },
@@ -64,15 +81,3 @@ export function AuthFrame({ children }: { children: ReactNode }) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  aside: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 64,
-    backgroundColor: color.primaryDeep,
-    overflow: 'hidden',
-  },
-  contour: { position: 'absolute', borderWidth: 1, borderColor: 'rgba(183,211,232,0.2)' },
-  formWrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
-});

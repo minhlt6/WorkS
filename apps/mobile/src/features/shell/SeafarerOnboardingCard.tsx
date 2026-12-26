@@ -7,7 +7,6 @@ import {
   Badge,
   Button,
   Card,
-  color,
   Icon,
   Meter,
   radius,
@@ -15,6 +14,7 @@ import {
   space,
   T,
   Tap,
+  useTheme,
 } from '../../ui';
 
 function dismissStorageKey(userId?: string | null): string {
@@ -41,6 +41,7 @@ function writeDismissed(userId?: string | null): void {
 }
 
 export function SeafarerOnboardingCard() {
+  const { color } = useTheme();
   const authUserId = useAuthStore((s) => s.user?.id ?? null);
   const { language } = useI18n();
   const isVi = language === 'vi';

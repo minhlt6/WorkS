@@ -73,8 +73,14 @@ export type InterviewMode = z.infer<typeof InterviewModeSchema>;
 export const InterviewConfirmationSchema = z.enum(['PENDING', 'CONFIRMED', 'DECLINED']);
 export type InterviewConfirmation = z.infer<typeof InterviewConfirmationSchema>;
 
-export const OfferStatusSchema = z.enum(['PENDING', 'ACCEPTED', 'DECLINED']);
+export const OfferStatusSchema = z.enum(['PENDING', 'ACCEPTED', 'DECLINED', 'SUPERSEDED']);
 export type OfferStatus = z.infer<typeof OfferStatusSchema>;
+
+export const VictuallingModeSchema = z.enum(['ONBOARD_CATERING', 'CASH_ALLOWANCE']);
+export type VictuallingMode = z.infer<typeof VictuallingModeSchema>;
+
+export const SeafarerSeaStatusSchema = z.enum(['ONBOARD', 'SHORE_LEAVE', 'READY_TO_JOIN']);
+export type SeafarerSeaStatus = z.infer<typeof SeafarerSeaStatusSchema>;
 
 export const MlcReportReasonSchema = z.enum([
   'ILLEGAL_BROKER_FEE',

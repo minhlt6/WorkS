@@ -99,6 +99,8 @@ export const CreateOfferSchema = z.object({
   portAgentContact: z.string().trim().max(160).optional(),
   expectedFlightDate: z.string().trim().max(20).optional(),
   contractMonths: z.number().int().min(1).max(36).optional(),
+  vesselDisclosedName: z.string().trim().max(140).optional(),
+  vesselDisclosedImoOrVr: z.string().trim().max(40).optional(),
   notes: z.string().trim().max(1500).optional(),
 });
 
@@ -107,6 +109,7 @@ export type CreateOfferInput = z.infer<typeof CreateOfferSchema>;
 export const RespondOfferSchema = z.object({
   action: z.enum(['ACCEPT', 'DECLINE']),
   note: z.string().trim().max(500).optional(),
+  acknowledgedVesselDisclosure: z.boolean().optional(),
 });
 
 export type RespondOfferInput = z.infer<typeof RespondOfferSchema>;
@@ -114,6 +117,8 @@ export type RespondOfferInput = z.infer<typeof RespondOfferSchema>;
 export interface JobOfferDto {
   id: string;
   applicationId: string;
+  versionNumber?: number;
+  previousOfferId?: string | null;
   agreedSalary: number;
   currency: z.infer<typeof CurrencyCodeSchema>;
   victuallingAllowance: string | null;
@@ -122,6 +127,9 @@ export interface JobOfferDto {
   portAgentContact: string | null;
   expectedFlightDate: string | null;
   contractMonths: number | null;
+  vesselDisclosedName?: string | null;
+  vesselDisclosedImoOrVr?: string | null;
+  disclosedVessel?: import('./marketplace.schema').VesselSpecDto | null;
   notes: string | null;
   status: z.infer<typeof OfferStatusSchema>;
   respondedAt: string | null;

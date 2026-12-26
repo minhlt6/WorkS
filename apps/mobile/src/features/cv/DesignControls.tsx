@@ -9,7 +9,7 @@ import {
   type CvThemeColorCode,
 } from '@crewlink/maritime-constants';
 import { useI18n } from '../../store/language.store';
-import { color, Field, Icon, radius, Row, Segmented, Select, space, T, Tap, useCopy } from '../../ui';
+import { Field, Icon, radius, Row, Segmented, Select, space, T, Tap, useCopy, useTheme } from '../../ui';
 
 export interface CvDesign {
   layoutStyle: CvLayoutStyle;
@@ -24,6 +24,7 @@ export function DesignControls({
   value: CvDesign;
   onChange: (patch: Partial<CvDesign>) => void;
 }) {
+  const { color } = useTheme();
   const { language, cvDict } = useI18n();
   const c = useCopy();
   const layouts = CV_LAYOUT_DEFINITIONS.map((l) => ({ id: l.id, ...localizeCvLayout(l, language) }));

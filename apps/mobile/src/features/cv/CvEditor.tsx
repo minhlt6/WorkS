@@ -1,14 +1,14 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   CV_PERSONAL_FIELD_DEFINITIONS,
   DEFAULT_CV_SECTION_ORDER,
   getLocalizedCvSectionLabels,
+  getRankName,
   localizePersonalFieldDef,
   localizeQuickPersonalPreset,
   localizeQuickSectionPreset,
   MARITIME_RANKS,
-  getRankName,
   QUICK_CUSTOM_PERSONAL_FIELD_PRESETS,
   QUICK_CUSTOM_SECTION_PRESETS,
   type CvPersonalFieldKey,
@@ -21,7 +21,6 @@ import {
   Checkbox,
   Chip,
   clean,
-  color,
   Field,
   Icon,
   IconButton,
@@ -34,6 +33,8 @@ import {
   T,
   Tap,
   useCopy,
+  useTheme,
+  type ColorPalette,
 } from '../../ui';
 import { blankEntry, blankSectionFromPreset, newId } from './blankSection';
 
@@ -42,6 +43,8 @@ type FieldSpec<I> = { key: keyof I & string; label: string; multiline?: boolean;
 
 export function CvContentEditor({ cv, update }: { cv: SeafarerCvDocument; update: Update }) {
   const { language, extra, cvDict } = useI18n();
+  const { color } = useTheme();
+  const styles = useCvEditorStyles(color);
   const c = useCopy();
   const t = cvDict.canvas;
   const labels = getLocalizedCvSectionLabels('VI', language);
@@ -379,6 +382,8 @@ function ListEditor<I extends { id: string }>({
   onChange: (items: I[]) => void;
 }) {
   const c = useCopy();
+  const { color } = useTheme();
+  const styles = useCvEditorStyles(color);
   const set = (id: string, key: keyof I, text: string) =>
     onChange(
       items.map((item) =>
@@ -443,6 +448,8 @@ function Group({
   muted?: boolean;
   children: ReactNode;
 }) {
+  const { color } = useTheme();
+  const styles = useCvEditorStyles(color);
   return (
     <View style={styles.group}>
       <Tap
@@ -462,9 +469,15 @@ function Group({
   );
 }
 
-const styles = StyleSheet.create({
-  cell: { flexGrow: 1, flexBasis: 180, minWidth: 0 },
-  item: { gap: space.sm, paddingBottom: space.lg, borderBottomWidth: 1, borderBottomColor: color.line },
-  group: { borderWidth: 1, borderColor: color.line, borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.surface },
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: space.lg, paddingVertical: 8 },
-});
+function useCvEditorStyles(color: ColorPalette) {
+  return useMemo(
+    () =>
+      StyleSheet.create({
+        cell: { flexGrow: 1, flexBasis: 180, minWidth: 0 },
+        item: { gap: space.sm, paddingBottom: space.lg, borderBottomWidth: 1, borderBottomColor: color.line },
+        group: { borderWidth: 1, borderColor: color.line, borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.surface },
+        groupHead: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: space.lg, paddingVertical: 8 },
+      }),
+    [color],
+  );
+}

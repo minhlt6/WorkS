@@ -437,9 +437,11 @@ export class WorkersService implements OnModuleInit, OnModuleDestroy {
           minDwt: job.minDwt,
           minEngineKw: job.minEngineKw,
           minRankExperienceMonths: job.minRankExperienceMonths,
+          minVesselTypeExperienceMonths: job.minVesselTypeExperienceMonths ?? 0,
           estimatedSignOnDate: job.estimatedSignOnDate
             ? String(job.estimatedSignOnDate).slice(0, 10)
             : null,
+          isUrgent: job.isUrgent,
           requiredCertCodes,
         },
         {

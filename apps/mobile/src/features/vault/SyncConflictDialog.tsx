@@ -14,7 +14,6 @@ import {
   Badge,
   Button,
   Card,
-  color,
   Dialog,
   Divider,
   Notice,
@@ -22,6 +21,7 @@ import {
   Row,
   space,
   T,
+  useTheme,
 } from '../../ui';
 
 const FIELD_LABELS: Record<string, { vi: string; en: string }> = {
@@ -181,6 +181,7 @@ export function SyncConflictDialog({
   onClose: () => void;
   onResolved?: (noticeText: string) => void;
 }) {
+  const { color } = useTheme();
   const conflicts = useSeafarerStore((st) => st.syncConflicts);
   const resolveSyncConflict = useSeafarerStore((st) => st.resolveSyncConflict);
   const { language } = useI18n();

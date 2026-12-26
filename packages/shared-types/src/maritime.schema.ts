@@ -4,6 +4,7 @@ import {
   EndorsementStatusSchema,
   MobilePlatformSchema,
   RouteScopeSchema,
+  SeafarerSeaStatusSchema,
   VerificationStatusSchema,
 } from './enums';
 
@@ -20,6 +21,8 @@ export const UpdateSeafarerProfileSchema = z.object({
   certificateGradeVi: z.string().trim().max(200).default('GCNKNCM Chuẩn STCW'),
   englishLevelVi: z.string().trim().max(160).default('Giao tiếp Hàng hải cơ bản'),
   isAvailable: z.boolean(),
+  seaStatus: SeafarerSeaStatusSchema.optional(),
+  estimatedSignOffDate: z.string().max(20).nullable().optional(),
   readyToJoinDate: z.string().max(20).nullable().optional(),
   preferredRoute: RouteScopeSchema.default('BOTH'),
   preferredVesselTypes: z.array(z.string()).default(['BULK_CARRIER']),
@@ -72,6 +75,8 @@ export interface SeafarerBasicProfileDto {
   certificateGradeVi: string;
   englishLevelVi: string;
   isAvailable: boolean;
+  seaStatus?: 'ONBOARD' | 'SHORE_LEAVE' | 'READY_TO_JOIN';
+  estimatedSignOffDate?: string | null;
   readyToJoinDate: string | null;
   preferredRoute: 'DOMESTIC_VRSB' | 'INTERNATIONAL' | 'BOTH';
   preferredVesselTypes: string[];
@@ -93,6 +98,7 @@ export const UpsertCertificateSchema = z.object({
   issueDate: z.string().date().nullable().optional(),
   expiryDate: z.string().date().nullable().optional(),
   privateFileKey: z.string().max(512).nullable().optional(),
+  fileSizeBytes: z.number().int().nonnegative().nullable().optional(),
   baseVersion: z.number().int().positive().optional(),
   baseSnapshot: z.record(z.unknown()).optional(),
   forceResolution: z.enum(['CLIENT_WINS', 'SERVER_WINS']).optional(),
@@ -108,10 +114,62 @@ export interface SeafarerCertificateDto {
   issueDate: string | null;
   expiryDate: string | null;
   privateFileKey: string | null;
+  fileSizeBytes?: number | null;
   verifyStatus: z.infer<typeof VerificationStatusSchema>;
   rejectionReason: string | null;
   version?: number;
   updatedAt: string;
+}
+
+export const BatchCertificateOcrDraftItemInputSchema = z.object({
+  draftId: z.string().trim().min(1).max(100),
+  fileName: z.string().trim().min(1).max(220),
+  fileSizeBytes: z.number().int().nonnegative().max(10 * 1024 * 1024).optional(),
+  privateFileKey: z.string().trim().max(512).nullable().optional(),
+  rawTextHint: z.string().trim().max(4000).optional(),
+  certTypeHint: z.string().trim().max(50).optional(),
+});
+
+export const BatchCertificateOcrDraftSchema = z.object({
+  items: z.array(BatchCertificateOcrDraftItemInputSchema).min(1).max(20),
+});
+
+export type BatchCertificateOcrDraftInput = z.infer<typeof BatchCertificateOcrDraftSchema>;
+
+export interface BatchCertificateOcrDraftResultItemDto {
+  draftId: string;
+  fileName: string;
+  fileSizeBytes: number | null;
+  privateFileKey: string | null;
+  ocrStatus: 'EXTRACTED' | 'HEURISTIC_DRAFT' | 'NOT_CONFIGURED' | 'NO_FILE_ATTACHED' | 'FAILED';
+  confidence: number | null;
+  suggestedCertTypeCode: string;
+  suggestedCertNumber: string;
+  suggestedIssuingAuthority: string | null;
+  suggestedIssueDate: string | null;
+  suggestedExpiryDate: string | null;
+  messageVi: string;
+  requiresManualReview: true;
+}
+
+export interface BatchCertificateOcrDraftResponseDto {
+  items: BatchCertificateOcrDraftResultItemDto[];
+  processedAt: string;
+}
+
+export const SignOffVoyageSchema = z.object({
+  signOffDate: z.string().trim().min(8).max(20),
+  restDays: z.number().int().min(0).max(365).default(21),
+  readyToJoinDate: z.string().trim().max(20).optional(),
+  syncToDefaultCv: z.boolean().default(true),
+});
+
+export type SignOffVoyageInput = z.infer<typeof SignOffVoyageSchema>;
+
+export interface SignOffVoyageResponseDto {
+  seaService: SeaServiceLogDto;
+  profile: SeafarerBasicProfileDto;
+  syncedCvId: string | null;
 }
 
 export const SeaServiceLogInputSchema = z.object({
@@ -171,6 +229,7 @@ export const VaultSyncCertificateItemSchema = z.object({
   issueDate: z.string().max(20).nullable().optional(),
   expiryDate: z.string().max(20).nullable().optional(),
   privateFileKey: z.string().max(512).nullable().optional(),
+  fileSizeBytes: z.number().int().nonnegative().nullable().optional(),
   deleted: z.boolean().optional(),
   baseVersion: z.number().int().positive().optional(),
   baseSnapshot: z.record(z.unknown()).optional(),

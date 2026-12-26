@@ -3,10 +3,12 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  formatHiringConfirmationFreshnessVi,
   formatMaritimeSalary,
   getLifecycleDictionary,
   getOnboardInternetLabel,
   getPortName,
+  getVictuallingModeLabel,
   localizeJobContent,
   type OnboardInternetMode,
   type WageUnit,
@@ -38,16 +40,19 @@ import {
   T,
   useCopy,
 } from '../../ui';
+import { ZaloJobShareDialog } from '../voyage/ZaloJobShareDialog';
 
 export function ManageJobs() {
   const userId = useAuthStore((s) => s.user?.id);
   const queryClient = useQueryClient();
   const { language, dict, fmt } = useI18n();
+  const isVi = language === 'vi';
   const life = getLifecycleDictionary(language).employerExtended;
   const m5 = useM5Copy();
   const c = useCopy();
 
   const [editing, setEditing] = useState<MaritimeJobListingDto | null>(null);
+  const [sharingJob, setSharingJob] = useState<MaritimeJobListingDto | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
 
   const jobsQuery = useQuery({
@@ -63,6 +68,26 @@ export function ManageJobs() {
       void queryClient.invalidateQueries({ queryKey: ['marketplace-jobs'] });
       void queryClient.invalidateQueries({ queryKey: ['employer-quota', userId] });
       setFeedback({ tone: 'ok', text: m5('jobUpdated') });
+    },
+    onError: (err) => {
+      setFeedback({
+        tone: 'danger',
+        text: err instanceof Error ? err.message : dict.auth.tryAgainFallback,
+      });
+    },
+  });
+
+  const confirmHiringMutation = useMutation({
+    mutationFn: (id: string) => api.employer.confirmJobHiring(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['employer-jobs', userId] });
+      void queryClient.invalidateQueries({ queryKey: ['marketplace-jobs'] });
+      setFeedback({
+        tone: 'ok',
+        text: isVi
+          ? '🟢 Đã làm mới dấu "Công ty vừa xác nhận còn tuyển" trên sàn thuyền viên!'
+          : '🟢 Refreshed "Confirmed still hiring" timestamp on the public job board!',
+      });
     },
     onError: (err) => {
       setFeedback({
@@ -117,20 +142,36 @@ export function ManageJobs() {
                 : job.status === 'PENDING_KYC' || job.status === 'PAUSED'
                   ? 'sand'
                   : 'neutral';
+            const freshness = formatHiringConfirmationFreshnessVi(
+              job.lastHiringConfirmedAt,
+              job.createdAt,
+            );
+
             return (
               <View key={job.id}>
                 {idx > 0 && <Divider />}
                 <View style={{ paddingVertical: space.lg, gap: space.sm }}>
                   <Row wrap gap={space.sm} style={{ justifyContent: 'space-between' }}>
-                    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0, gap: 2 }}>
+                    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0, gap: 3 }}>
                       <T variant="h3">{loc.title}</T>
                       <T variant="small" tone="inkMuted">
                         {`${formatMaritimeSalary(job.salaryMin, job.salaryMax, job.currency, language, job.wageUnit ?? 'PER_MONTH')} • ${getPortName(job.joiningPortCode, language, { short: true })} • ${job.estimatedSignOnDate}`}
                       </T>
+                      {job.status === 'ACTIVE' && (
+                        <T variant="tiny" tone={freshness.isFresh ? 'ok' : 'sand'}>
+                          {`🟢 ${freshness.badgeVi}`}
+                        </T>
+                      )}
                     </View>
                     <Row wrap gap={6}>
                       {job.isUrgent && (
                         <Badge tone="urgent" label={clean(dict.jobBoard.quickUrgent)} />
+                      )}
+                      {job.hideVesselName && (
+                        <Badge
+                          tone="info"
+                          label={isVi ? 'Ẩn tên tàu công khai' : 'Hidden Vessel'}
+                        />
                       )}
                       <Badge tone={statusTone} label={job.status} />
                       <Badge
@@ -141,6 +182,25 @@ export function ManageJobs() {
                   </Row>
 
                   <Row wrap gap={space.sm}>
+                    {job.status === 'ACTIVE' && (
+                      <Button
+                        size="sm"
+                        icon="check-circle"
+                        loading={
+                          confirmHiringMutation.isPending &&
+                          confirmHiringMutation.variables === job.id
+                        }
+                        label={isVi ? 'Xác nhận còn tuyển' : 'Confirm still hiring'}
+                        onPress={() => confirmHiringMutation.mutate(job.id)}
+                      />
+                    )}
+                    <Button
+                      kind="secondary"
+                      size="sm"
+                      icon="share-2"
+                      label={isVi ? 'Thẻ Zalo / Link nhẹ' : 'Zalo Card / Link'}
+                      onPress={() => setSharingJob(job)}
+                    />
                     <Button
                       kind="secondary"
                       size="sm"
@@ -213,6 +273,12 @@ export function ManageJobs() {
           onClose={() => setEditing(null)}
         />
       )}
+
+      <ZaloJobShareDialog
+        job={sharingJob}
+        visible={sharingJob !== null}
+        onClose={() => setSharingJob(null)}
+      />
     </Card>
   );
 }
@@ -229,6 +295,7 @@ function EditJobDialog({
   const userId = useAuthStore((s) => s.user?.id);
   const queryClient = useQueryClient();
   const { language, dict } = useI18n();
+  const isVi = language === 'vi';
   const m5 = useM5Copy();
   const c = useCopy();
 
@@ -236,6 +303,10 @@ function EditJobDialog({
   const [wageUnit, setWageUnit] = useState<WageUnit>(job.wageUnit ?? 'PER_MONTH');
   const [salaryMin, setSalaryMin] = useState(String(job.salaryMin));
   const [salaryMax, setSalaryMax] = useState(job.salaryMax ? String(job.salaryMax) : '');
+  const [victualling, setVictualling] = useState(job.victuallingAllowanceText ?? '');
+  const [victuallingMode, setVictuallingMode] = useState<'ONBOARD_CATERING' | 'CASH_ALLOWANCE'>(
+    job.victuallingMode ?? 'ONBOARD_CATERING',
+  );
   const [signOnDate, setSignOnDate] = useState(job.estimatedSignOnDate);
   const [contractMonths, setContractMonths] = useState(String(job.contractMonths));
   const [vacanciesCount, setVacanciesCount] = useState(String(job.vacanciesCount ?? 1));
@@ -248,6 +319,9 @@ function EditJobDialog({
   );
   const [description, setDescription] = useState(job.descriptionVi);
   const [isUrgent, setIsUrgent] = useState(job.isUrgent);
+  const [hideVesselName, setHideVesselName] = useState(job.hideVesselName);
+  const [acceptsCadet, setAcceptsCadet] = useState(Boolean(job.acceptsCadet));
+  const [acceptsFirstInRank, setAcceptsFirstInRank] = useState(Boolean(job.acceptsFirstInRank));
   const [error, setError] = useState<string | null>(null);
 
   const save = useMutation({
@@ -257,6 +331,8 @@ function EditJobDialog({
         wageUnit,
         salaryMin: parseInt(salaryMin.replace(/\D/g, ''), 10) || job.salaryMin,
         salaryMax: salaryMax.trim() ? parseInt(salaryMax.replace(/\D/g, ''), 10) || null : null,
+        victuallingAllowanceText: victualling.trim(),
+        victuallingMode,
         estimatedSignOnDate: signOnDate,
         contractMonths: parseInt(contractMonths.replace(/\D/g, ''), 10) || job.contractMonths,
         vacanciesCount: Math.max(1, parseInt(vacanciesCount.replace(/\D/g, ''), 10) || 1),
@@ -265,6 +341,10 @@ function EditJobDialog({
         onboardInternet,
         descriptionVi: description.trim(),
         isUrgent,
+        hideVesselName,
+        acceptsCadet,
+        acceptsFirstInRank,
+        acceptsNewOrCadet: acceptsCadet || acceptsFirstInRank,
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['employer-jobs', userId] });
@@ -283,7 +363,7 @@ function EditJobDialog({
     <Dialog
       visible
       title={dict.employer.tabPostJob}
-      width={620}
+      width={640}
       onClose={onClose}
       footer={
         <>
@@ -321,6 +401,26 @@ function EditJobDialog({
         <Field label={`Salary Max (${job.currency})`} style={cell}>
           <Input keyboardType="numeric" value={salaryMax} onChangeText={setSalaryMax} />
         </Field>
+        <Field label={c('victualling')} style={cell}>
+          <Input value={victualling} onChangeText={setVictualling} />
+        </Field>
+        <Field label={isVi ? 'Hình thức tiền ăn' : 'Victualling Mode'} style={cell}>
+          <Select
+            label={isVi ? 'Hình thức tiền ăn' : 'Victualling Mode'}
+            value={victuallingMode}
+            onChange={(v) => setVictuallingMode(v as 'ONBOARD_CATERING' | 'CASH_ALLOWANCE')}
+            options={[
+              {
+                value: 'ONBOARD_CATERING',
+                label: getVictuallingModeLabel('ONBOARD_CATERING', language),
+              },
+              {
+                value: 'CASH_ALLOWANCE',
+                label: getVictuallingModeLabel('CASH_ALLOWANCE', language),
+              },
+            ]}
+          />
+        </Field>
         <Field label={dict.employer.signOnDateLabel} style={cell}>
           <DateField label={dict.employer.signOnDateLabel} value={signOnDate} onChange={setSignOnDate} />
         </Field>
@@ -352,14 +452,40 @@ function EditJobDialog({
           />
         </Field>
       </Row>
-      <Checkbox
-        label={clean(dict.employer.toggleUrgent)}
-        checked={isUrgent}
-        onToggle={() => setIsUrgent((v) => !v)}
-      />
+      <View style={{ gap: 4 }}>
+        <Checkbox
+          label={clean(dict.employer.toggleUrgent)}
+          checked={isUrgent}
+          onToggle={() => setIsUrgent((v) => !v)}
+        />
+        <Checkbox
+          label={
+            isVi
+              ? 'Ẩn tên tàu công khai (Mở khóa ở bước gửi Offer)'
+              : 'Hide vessel name publicly (Disclosed at Offer stage)'
+          }
+          checked={hideVesselName}
+          onToggle={() => setHideVesselName((v) => !v)}
+        />
+        <Checkbox
+          label={isVi ? 'Nhận Thực tập sinh / Cadet' : 'Accepts Cadets'}
+          checked={acceptsCadet}
+          onToggle={() => setAcceptsCadet((v) => !v)}
+        />
+        <Checkbox
+          label={
+            isVi
+              ? 'Nhận sĩ quan mới nâng bằng lần đầu giữ chức danh (First-in-Rank)'
+              : 'Accepts First-in-Rank'
+          }
+          checked={acceptsFirstInRank}
+          onToggle={() => setAcceptsFirstInRank((v) => !v)}
+        />
+      </View>
       <Field label={dict.employer.descriptionLabel}>
         <Input multiline value={description} onChangeText={setDescription} />
       </Field>
     </Dialog>
   );
 }
+

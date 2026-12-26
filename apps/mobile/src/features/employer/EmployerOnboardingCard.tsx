@@ -6,7 +6,6 @@ import {
   Badge,
   Button,
   Card,
-  color,
   Icon,
   Meter,
   radius,
@@ -15,6 +14,7 @@ import {
   space,
   T,
   Tap,
+  useTheme,
 } from '../../ui';
 
 export type EmployerOnboardingTab = 'COMPANY_KYC' | 'FLEET' | 'POST_JOB';
@@ -57,6 +57,7 @@ export function EmployerOnboardingCard({
   jobsCount,
   onSelectTab,
 }: EmployerOnboardingCardProps) {
+  const { color } = useTheme();
   const { language } = useI18n();
   const isVi = language === 'vi';
   const [dismissed, setDismissed] = useState<boolean>(() => readDismissed(userId));

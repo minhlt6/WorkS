@@ -17,7 +17,6 @@ import {
   getRankName,
   getVesselTypeName,
   getWorkplaceCountry,
-  getWorkRegion,
   getWorkRegionName,
   MARITIME_PORTS,
   MARITIME_RANKS,
@@ -143,6 +142,8 @@ export interface JobSearchFilterParams {
   crewNationalityMode?: string;
   urgentOnly?: boolean;
   acceptsNewOnly?: boolean;
+  acceptsCadetOnly?: boolean;
+  acceptsFirstInRankOnly?: boolean;
   dwtBand?: string;
   sortBy?: string;
   page?: number;
@@ -164,6 +165,8 @@ const PROFILE_MERGE_FIELDS = [
   'certificateGradeVi',
   'englishLevelVi',
   'isAvailable',
+  'seaStatus',
+  'estimatedSignOffDate',
   'readyToJoinDate',
   'preferredRoute',
   'preferredVesselTypes',
@@ -411,7 +414,19 @@ export class MarketplaceService {
       conditions.push(eq(jobPosts.isUrgent, true));
     }
     if (filters.acceptsNewOnly) {
-      conditions.push(eq(jobPosts.acceptsNewOrCadet, true));
+      conditions.push(
+        or(
+          eq(jobPosts.acceptsNewOrCadet, true),
+          eq(jobPosts.acceptsCadet, true),
+          eq(jobPosts.acceptsFirstInRank, true),
+        )!,
+      );
+    }
+    if (filters.acceptsCadetOnly) {
+      conditions.push(eq(jobPosts.acceptsCadet, true));
+    }
+    if (filters.acceptsFirstInRankOnly) {
+      conditions.push(eq(jobPosts.acceptsFirstInRank, true));
     }
     if (filters.dwtBand && filters.dwtBand !== 'ALL') {
       const effectiveDwt = sql`COALESCE(${vessels.dwt}, ${jobPosts.minDwt}, 0)`;
@@ -1172,6 +1187,17 @@ export class MarketplaceService {
         dwtDisplay && dwtDisplay > 0 ? ` ${dwtDisplay.toLocaleString('en-US')} DWT` : '';
       const standardizedTitle = `${rankInfo ? `${rankInfo.nameVi} (${rankInfo.shortCode})` : input.rankCode} — ${vesselTypeInfo?.nameVi ?? input.vesselTypeCode}${dwtSuffix}`;
 
+      const resolvedAcceptsCadet =
+        input.acceptsCadet !== undefined ? input.acceptsCadet : Boolean(input.acceptsNewOrCadet);
+      const resolvedAcceptsFirstInRank =
+        input.acceptsFirstInRank !== undefined
+          ? input.acceptsFirstInRank
+          : Boolean(input.acceptsNewOrCadet);
+      const resolvedAcceptsNewOrCadet = Boolean(
+        input.acceptsNewOrCadet || resolvedAcceptsCadet || resolvedAcceptsFirstInRank,
+      );
+      const now = new Date();
+
       const [jobRow] = await tx
         .insert(jobPosts)
         .values({
@@ -1189,6 +1215,7 @@ export class MarketplaceService {
           currency: input.currency,
           wageUnit: input.wageUnit ?? 'PER_MONTH',
           victuallingAllowanceText: input.victuallingAllowanceText,
+          victuallingMode: input.victuallingMode ?? 'ONBOARD_CATERING',
           rejoiningBonusText: input.rejoiningBonusText?.trim() || null,
           joiningPortCode: input.joiningPortCode,
           workCountryCode,
@@ -1207,7 +1234,10 @@ export class MarketplaceService {
           visaRequirement: input.visaRequirement ?? 'NONE',
           cargoGearOrEngineReqVi: input.cargoGearOrEngineReqVi?.trim() || null,
           onboardInternet: input.onboardInternet ?? 'LIMITED_QUOTA',
-          acceptsNewOrCadet: input.acceptsNewOrCadet,
+          acceptsNewOrCadet: resolvedAcceptsNewOrCadet,
+          acceptsCadet: resolvedAcceptsCadet,
+          acceptsFirstInRank: resolvedAcceptsFirstInRank,
+          lastHiringConfirmedAt: now,
           englishRequirementVi: input.englishRequirementVi,
           isUrgent: input.isUrgent,
           highlightsVi,
@@ -1320,11 +1350,34 @@ export class MarketplaceService {
       ? getWorkplaceCountry(input.workCountryCode)
       : undefined;
 
+    const nextAcceptsCadet =
+      input.acceptsCadet !== undefined
+        ? input.acceptsCadet
+        : input.acceptsNewOrCadet !== undefined
+          ? input.acceptsNewOrCadet
+          : existing.acceptsCadet;
+    const nextAcceptsFirstInRank =
+      input.acceptsFirstInRank !== undefined
+        ? input.acceptsFirstInRank
+        : input.acceptsNewOrCadet !== undefined
+          ? input.acceptsNewOrCadet
+          : existing.acceptsFirstInRank;
+    const hasAcceptsPatch =
+      input.acceptsNewOrCadet !== undefined ||
+      input.acceptsCadet !== undefined ||
+      input.acceptsFirstInRank !== undefined;
+    const nextAcceptsNewOrCadet = hasAcceptsPatch
+      ? Boolean(
+          (input.acceptsNewOrCadet ?? false) || nextAcceptsCadet || nextAcceptsFirstInRank,
+        )
+      : existing.acceptsNewOrCadet;
+
     await this.db.transaction(async (tx) => {
       if (input.isUrgent === true && !existing.isUrgent) {
         await this.consumeUrgentCreditOrThrow(tx, company.id);
       }
 
+      const now = new Date();
       await tx
         .update(jobPosts)
         .set({
@@ -1343,6 +1396,9 @@ export class MarketplaceService {
           ...(input.wageUnit !== undefined ? { wageUnit: input.wageUnit } : {}),
           ...(input.victuallingAllowanceText !== undefined
             ? { victuallingAllowanceText: input.victuallingAllowanceText }
+            : {}),
+          ...(input.victuallingMode !== undefined
+            ? { victuallingMode: input.victuallingMode }
             : {}),
           ...(input.rejoiningBonusText !== undefined
             ? { rejoiningBonusText: input.rejoiningBonusText?.trim() || null }
@@ -1396,8 +1452,12 @@ export class MarketplaceService {
           ...(input.onboardInternet !== undefined
             ? { onboardInternet: input.onboardInternet }
             : {}),
-          ...(input.acceptsNewOrCadet !== undefined
-            ? { acceptsNewOrCadet: input.acceptsNewOrCadet }
+          ...(hasAcceptsPatch
+            ? {
+                acceptsNewOrCadet: nextAcceptsNewOrCadet,
+                acceptsCadet: nextAcceptsCadet,
+                acceptsFirstInRank: nextAcceptsFirstInRank,
+              }
             : {}),
           ...(input.englishRequirementVi !== undefined
             ? { englishRequirementVi: input.englishRequirementVi }
@@ -1406,7 +1466,8 @@ export class MarketplaceService {
           ...(input.highlightsVi !== undefined ? { highlightsVi: input.highlightsVi } : {}),
           ...(input.descriptionVi !== undefined ? { description: input.descriptionVi } : {}),
           ...(input.welfareVi !== undefined ? { welfareVi: input.welfareVi } : {}),
-          updatedAt: new Date(),
+          lastHiringConfirmedAt: now,
+          updatedAt: now,
         })
         .where(eq(jobPosts.id, jobId));
 
@@ -1477,12 +1538,14 @@ export class MarketplaceService {
         await this.consumeUrgentCreditOrThrow(tx, company.id);
       }
 
+      const now = new Date();
       await tx
         .update(jobPosts)
         .set({
           status: input.status,
           ...(typeof input.isUrgent === 'boolean' ? { isUrgent: input.isUrgent } : {}),
-          updatedAt: new Date(),
+          ...(input.status === 'ACTIVE' ? { lastHiringConfirmedAt: now } : {}),
+          updatedAt: now,
         })
         .where(eq(jobPosts.id, jobId));
     });
@@ -1492,6 +1555,53 @@ export class MarketplaceService {
     if (input.status === 'ACTIVE' && existing.status !== 'ACTIVE') {
       void this.workers?.enqueueJobAlertMatch(jobId);
     }
+
+    const [row] = await this.db
+      .select({ job: jobPosts, company: companies, vessel: vessels })
+      .from(jobPosts)
+      .innerJoin(companies, eq(jobPosts.companyId, companies.id))
+      .leftJoin(vessels, eq(jobPosts.vesselId, vessels.id))
+      .where(eq(jobPosts.id, jobId))
+      .limit(1);
+
+    const [dto] = await this.hydrateJobsFromRows([row!], false);
+    return dto!;
+  }
+
+  async confirmEmployerJobHiring(
+    user: JwtUserPayload,
+    jobId: string,
+  ): Promise<MaritimeJobListingDto> {
+    if (!isValidUuid(jobId)) {
+      throw new NotFoundException('Không tìm thấy tin tuyển dụng');
+    }
+
+    const { company, memberRole } = await this.resolveEmployerContext(user.sub);
+    this.assertCanWriteCompany(memberRole);
+
+    const [existing] = await this.db
+      .select()
+      .from(jobPosts)
+      .where(eq(jobPosts.id, jobId))
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy tin tuyển dụng');
+    }
+    if (existing.companyId !== company.id) {
+      throw new ForbiddenException('Bạn không có quyền cập nhật tin tuyển dụng của doanh nghiệp khác');
+    }
+
+    const now = new Date();
+    await this.db
+      .update(jobPosts)
+      .set({
+        lastHiringConfirmedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(jobPosts.id, jobId));
+
+    await this.bumpCacheVersions('jobs:v');
 
     const [row] = await this.db
       .select({ job: jobPosts, company: companies, vessel: vessels })
@@ -1545,6 +1655,7 @@ export class MarketplaceService {
         await this.consumeUrgentCreditOrThrow(tx, company.id);
       }
 
+      const now = new Date();
       const [inserted] = await tx
         .insert(jobPosts)
         .values({
@@ -1562,6 +1673,7 @@ export class MarketplaceService {
           currency: existing.currency,
           wageUnit: existing.wageUnit,
           victuallingAllowanceText: existing.victuallingAllowanceText,
+          victuallingMode: existing.victuallingMode,
           rejoiningBonusText: existing.rejoiningBonusText,
           joiningPortCode: existing.joiningPortCode,
           workCountryCode: existing.workCountryCode,
@@ -1581,6 +1693,9 @@ export class MarketplaceService {
           cargoGearOrEngineReqVi: existing.cargoGearOrEngineReqVi,
           onboardInternet: existing.onboardInternet,
           acceptsNewOrCadet: existing.acceptsNewOrCadet,
+          acceptsCadet: existing.acceptsCadet,
+          acceptsFirstInRank: existing.acceptsFirstInRank,
+          lastHiringConfirmedAt: now,
           englishRequirementVi: existing.englishRequirementVi,
           isUrgent: existing.isUrgent,
           highlightsVi: existing.highlightsVi,
@@ -2647,6 +2762,8 @@ export class MarketplaceService {
         minDwt: row.job.minDwt,
         minEngineKw: row.job.minEngineKw,
         minRankExperienceMonths: row.job.minRankExperienceMonths,
+        minVesselTypeExperienceMonths: row.job.minVesselTypeExperienceMonths ?? 0,
+        isUrgent: row.job.isUrgent,
         estimatedSignOnDate: row.job.estimatedSignOnDate
           ? String(row.job.estimatedSignOnDate).slice(0, 10)
           : null,
@@ -2978,6 +3095,8 @@ export class MarketplaceService {
         minDwt: jobRow.job.minDwt,
         minEngineKw: jobRow.job.minEngineKw,
         minRankExperienceMonths: jobRow.job.minRankExperienceMonths,
+        minVesselTypeExperienceMonths: jobRow.job.minVesselTypeExperienceMonths ?? 0,
+        isUrgent: jobRow.job.isUrgent,
         estimatedSignOnDate: jobRow.job.estimatedSignOnDate
           ? String(jobRow.job.estimatedSignOnDate).slice(0, 10)
           : null,
@@ -3233,23 +3352,90 @@ export class MarketplaceService {
         jobTitle: jobPosts.title,
         jobRankCode: jobPosts.rankCode,
         jobVesselTypeCode: jobPosts.vesselTypeCode,
+        jobRouteScope: jobPosts.routeScope,
         jobSalaryMin: jobPosts.salaryMin,
         jobSalaryMax: jobPosts.salaryMax,
         jobCurrency: jobPosts.currency,
         jobJoiningPortCode: jobPosts.joiningPortCode,
+        jobCompanyId: jobPosts.companyId,
+        jobHideVesselName: jobPosts.hideVesselName,
+        jobMinDwt: jobPosts.minDwt,
+        jobMinEngineKw: jobPosts.minEngineKw,
         companyName: companies.name,
+        vessel: vessels,
       })
       .from(applications)
       .innerJoin(jobPosts, eq(applications.jobId, jobPosts.id))
       .innerJoin(companies, eq(jobPosts.companyId, companies.id))
+      .leftJoin(vessels, eq(jobPosts.vesselId, vessels.id))
       .where(and(...conditions))
       .orderBy(desc(applications.matchScore), desc(applications.createdAt));
 
-    return rows.map((r) =>
-      this.mapProjectedApplicationToDto(r, {
+    const appIds = rows.map((r) => r.id);
+    const offerRows =
+      appIds.length > 0
+        ? await this.db
+            .select()
+            .from(jobOffers)
+            .where(inArray(jobOffers.applicationId, appIds))
+            .orderBy(asc(jobOffers.versionNumber), asc(jobOffers.createdAt))
+        : [];
+
+    const offersByApp = new Map<string, JobOfferDto[]>();
+    for (const o of offerRows) {
+      const dto = this.mapOfferRowToDto(o);
+      const list = offersByApp.get(o.applicationId);
+      if (list) list.push(dto);
+      else offersByApp.set(o.applicationId, [dto]);
+    }
+
+    return rows.map((r) => {
+      const history = offersByApp.get(r.id) ?? [];
+      const latestOffer = history.length > 0 ? history[history.length - 1]! : null;
+      const canDisclose =
+        user.role === 'EMPLOYER' ||
+        !r.jobHideVesselName ||
+        r.stage === 'OFFERED' ||
+        r.stage === 'SIGNED_ON' ||
+        Boolean(latestOffer);
+
+      let disclosedVessel: VesselSpecDto | null = null;
+      if (canDisclose) {
+        if (r.vessel) {
+          const base = this.mapVesselRowToDto(r.vessel);
+          disclosedVessel = {
+            ...base,
+            name: latestOffer?.vesselDisclosedName || base.name,
+            imoOrVrNumber: latestOffer?.vesselDisclosedImoOrVr || base.imoOrVrNumber,
+          };
+        } else if (latestOffer?.vesselDisclosedName) {
+          disclosedVessel = {
+            id: r.jobId,
+            companyId: r.jobCompanyId,
+            name: latestOffer.vesselDisclosedName,
+            vesselTypeCode: r.jobVesselTypeCode,
+            routeScope: r.jobRouteScope,
+            imoOrVrNumber: latestOffer.vesselDisclosedImoOrVr ?? '',
+            flagState: 'Theo hồ sơ tàu',
+            dwt: r.jobMinDwt ?? 0,
+            grt: 0,
+            engineKw: r.jobMinEngineKw ?? 0,
+            mainEngineMake: 'Theo thông số tàu',
+            buildYear: 2020,
+          };
+        }
+      }
+
+      const enrichedOffer = latestOffer
+        ? { ...latestOffer, ...(disclosedVessel ? { disclosedVessel } : {}) }
+        : null;
+
+      return this.mapProjectedApplicationToDto(r, {
         unmaskSensitiveDocs: false,
-      }),
-    );
+        ...(enrichedOffer ? { offer: enrichedOffer, offerHistory: history } : {}),
+        ...(disclosedVessel ? { disclosedVessel } : {}),
+      });
+    });
   }
 
   async getApplicationDetail(
@@ -3266,16 +3452,22 @@ export class MarketplaceService {
         jobTitle: jobPosts.title,
         jobRankCode: jobPosts.rankCode,
         jobVesselTypeCode: jobPosts.vesselTypeCode,
+        jobRouteScope: jobPosts.routeScope,
         jobSalaryMin: jobPosts.salaryMin,
         jobSalaryMax: jobPosts.salaryMax,
         jobCurrency: jobPosts.currency,
         jobJoiningPortCode: jobPosts.joiningPortCode,
         jobCompanyId: jobPosts.companyId,
+        jobHideVesselName: jobPosts.hideVesselName,
+        jobMinDwt: jobPosts.minDwt,
+        jobMinEngineKw: jobPosts.minEngineKw,
         companyName: companies.name,
+        vessel: vessels,
       })
       .from(applications)
       .innerJoin(jobPosts, eq(applications.jobId, jobPosts.id))
       .innerJoin(companies, eq(jobPosts.companyId, companies.id))
+      .leftJoin(vessels, eq(jobPosts.vesselId, vessels.id))
       .where(eq(applications.id, applicationId))
       .limit(1);
 
@@ -3342,8 +3534,7 @@ export class MarketplaceService {
         .select()
         .from(jobOffers)
         .where(eq(jobOffers.applicationId, applicationId))
-        .orderBy(desc(jobOffers.createdAt))
-        .limit(1),
+        .orderBy(asc(jobOffers.versionNumber), asc(jobOffers.createdAt)),
     ]);
 
     const applicantCertificates: ApplicantCertificateDto[] = certRows.map((c) => ({
@@ -3355,6 +3546,7 @@ export class MarketplaceService {
       expiryDate: c.expiryDate ? String(c.expiryDate).slice(0, 10) : null,
       verifyStatus: c.verifyStatus,
       privateFileKey: hasActiveDocAccess ? (c.privateFileKey ?? null) : null,
+      fileSizeBytes: c.fileSizeBytes ?? null,
     }));
 
     const applicantSeaServices: SeaServiceLogDto[] = seaServiceRows.map((r) => ({
@@ -3382,6 +3574,47 @@ export class MarketplaceService {
       updatedAt: r.log.updatedAt.toISOString(),
     }));
 
+    const offerHistory = offerRows.map((o) => this.mapOfferRowToDto(o));
+    const latestOffer = offerHistory.length > 0 ? offerHistory[offerHistory.length - 1]! : null;
+
+    const canDiscloseVessel =
+      user.role === 'EMPLOYER' ||
+      !row.jobHideVesselName ||
+      row.app.stage === 'OFFERED' ||
+      row.app.stage === 'SIGNED_ON' ||
+      Boolean(latestOffer);
+
+    let disclosedVessel: VesselSpecDto | null = null;
+    if (canDiscloseVessel) {
+      if (row.vessel) {
+        const base = this.mapVesselRowToDto(row.vessel);
+        disclosedVessel = {
+          ...base,
+          name: latestOffer?.vesselDisclosedName || base.name,
+          imoOrVrNumber: latestOffer?.vesselDisclosedImoOrVr || base.imoOrVrNumber,
+        };
+      } else if (latestOffer?.vesselDisclosedName) {
+        disclosedVessel = {
+          id: row.app.jobId,
+          companyId: row.jobCompanyId,
+          name: latestOffer.vesselDisclosedName,
+          vesselTypeCode: row.jobVesselTypeCode,
+          routeScope: row.jobRouteScope,
+          imoOrVrNumber: latestOffer.vesselDisclosedImoOrVr ?? '',
+          flagState: 'Theo hồ sơ tàu',
+          dwt: row.jobMinDwt ?? 0,
+          grt: 0,
+          engineKw: row.jobMinEngineKw ?? 0,
+          mainEngineMake: 'Theo thông số tàu',
+          buildYear: 2020,
+        };
+      }
+    }
+
+    const enrichedOffer = latestOffer
+      ? { ...latestOffer, ...(disclosedVessel ? { disclosedVessel } : {}) }
+      : null;
+
     return this.mapProjectedApplicationToDto(
       {
         ...row.app,
@@ -3400,7 +3633,9 @@ export class MarketplaceService {
         applicantCertificates,
         applicantSeaServices,
         interview: interviewRows[0] ? this.mapInterviewRowToDto(interviewRows[0]) : null,
-        offer: offerRows[0] ? this.mapOfferRowToDto(offerRows[0]) : null,
+        offer: enrichedOffer,
+        offerHistory,
+        disclosedVessel,
       },
     );
   }
@@ -3498,6 +3733,8 @@ export class MarketplaceService {
           minDwt: existing.job.minDwt,
           minEngineKw: existing.job.minEngineKw,
           minRankExperienceMonths: existing.job.minRankExperienceMonths,
+          minVesselTypeExperienceMonths: existing.job.minVesselTypeExperienceMonths ?? 0,
+          isUrgent: existing.job.isUrgent,
           estimatedSignOnDate: existing.job.estimatedSignOnDate
             ? String(existing.job.estimatedSignOnDate).slice(0, 10)
             : null,
@@ -3833,9 +4070,11 @@ export class MarketplaceService {
       .select({
         app: applications,
         job: jobPosts,
+        vessel: vessels,
       })
       .from(applications)
       .innerJoin(jobPosts, eq(applications.jobId, jobPosts.id))
+      .leftJoin(vessels, eq(jobPosts.vesselId, vessels.id))
       .where(eq(applications.id, applicationId))
       .limit(1);
 
@@ -3849,12 +4088,50 @@ export class MarketplaceService {
       throw new ConflictException('Ứng viên đã rút đơn ứng tuyển');
     }
 
+    const vesselDisclosedName =
+      input.vesselDisclosedName?.trim() || row.vessel?.name?.trim() || null;
+    const vesselDisclosedImoOrVr =
+      input.vesselDisclosedImoOrVr?.trim() || row.vessel?.imoOrVrNumber?.trim() || null;
+
+    if (row.job.hideVesselName && (!vesselDisclosedName || !vesselDisclosedImoOrVr)) {
+      throw new BadRequestException(
+        'Tin tuyển dụng đang ẩn tên tàu ngoài sàn công khai — bắt buộc gắn tàu từ Đội tàu hoặc nhập rõ Tên tàu & Số IMO/VR khi phát hành Offer để thuyền viên kiểm tra trước khi đồng ý.',
+      );
+    }
+
     const now = new Date();
     const created = await this.db.transaction(async (tx) => {
+      const prevOffers = await tx
+        .select({
+          id: jobOffers.id,
+          versionNumber: jobOffers.versionNumber,
+          status: jobOffers.status,
+        })
+        .from(jobOffers)
+        .where(eq(jobOffers.applicationId, applicationId))
+        .orderBy(desc(jobOffers.versionNumber), desc(jobOffers.createdAt));
+
+      const latestPrev = prevOffers[0] ?? null;
+      const nextVersion = latestPrev ? (latestPrev.versionNumber ?? 1) + 1 : 1;
+
+      if (prevOffers.some((o) => o.status === 'PENDING')) {
+        await tx
+          .update(jobOffers)
+          .set({ status: 'SUPERSEDED', updatedAt: now })
+          .where(
+            and(
+              eq(jobOffers.applicationId, applicationId),
+              eq(jobOffers.status, 'PENDING'),
+            ),
+          );
+      }
+
       const [inserted] = await tx
         .insert(jobOffers)
         .values({
           applicationId,
+          versionNumber: nextVersion,
+          previousOfferId: latestPrev?.id ?? null,
           agreedSalary: input.agreedSalary,
           currency: input.currency,
           victuallingAllowance:
@@ -3864,6 +4141,8 @@ export class MarketplaceService {
           portAgentContact: input.portAgentContact?.trim() || null,
           expectedFlightDate: input.expectedFlightDate?.trim().slice(0, 10) || null,
           contractMonths: input.contractMonths ?? row.job.contractMonths,
+          vesselDisclosedName,
+          vesselDisclosedImoOrVr,
           notes: input.notes?.trim() || null,
           status: 'PENDING',
           createdByUserId: user.sub,
@@ -3889,15 +4168,17 @@ export class MarketplaceService {
       return inserted!;
     });
 
+    const versionTag = (created.versionNumber ?? 1) > 1 ? ` (Phiên bản v${created.versionNumber})` : '';
     await this.notifications.createAndDispatch({
       userId: row.app.seafarerId,
       type: 'OFFER_RECEIVED',
-      titleVi: `Phiếu đề nghị nhập tàu: ${row.job.title}`,
-      titleEn: `Joining Offer Received: ${row.job.title}`,
-      bodyVi: `${company.name} đã gửi Phiếu Đề nghị Nhập tàu với mức lương ${input.agreedSalary.toLocaleString('en-US')} ${input.currency}.`,
+      titleVi: `Phiếu đề nghị nhập tàu${versionTag}: ${row.job.title}`,
+      titleEn: `Joining Offer${(created.versionNumber ?? 1) > 1 ? ` (v${created.versionNumber})` : ''}: ${row.job.title}`,
+      bodyVi: `${company.name} đã gửi Phiếu Đề nghị Nhập tàu${versionTag} với mức lương ${input.agreedSalary.toLocaleString('en-US')} ${input.currency}.`,
       bodyEn: `${company.name} sent a Joining Offer (${input.agreedSalary.toLocaleString('en-US')} ${input.currency}).`,
       dataJson: {
         offerId: created.id,
+        versionNumber: created.versionNumber ?? 1,
         applicationId,
         jobId: row.job.id,
       },
@@ -3940,8 +4221,25 @@ export class MarketplaceService {
     if (row.app.seafarerId !== user.sub) {
       throw new ForbiddenException('Bạn không có quyền phản hồi phiếu đề nghị của thuyền viên khác');
     }
+    if (row.offer.status === 'SUPERSEDED') {
+      throw new ConflictException(
+        'Phiên bản Offer này đã được thay thế bằng bản cập nhật mới — vui lòng kiểm tra và phản hồi phiên bản mới nhất',
+      );
+    }
     if (row.offer.status !== 'PENDING') {
       throw new ConflictException('Phiếu đề nghị nhập tàu này đã được phản hồi trước đó');
+    }
+
+    if (
+      input.action === 'ACCEPT' &&
+      row.job.hideVesselName &&
+      !row.vessel?.name &&
+      !row.offer.vesselDisclosedName
+    ) {
+      throw new HttpException(
+        'Bắt buộc công bố rõ tên tàu và số IMO/VR trước khi thuyền viên chốt Chấp nhận Offer',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
     }
 
     const now = new Date();
@@ -4090,7 +4388,7 @@ export class MarketplaceService {
           .select()
           .from(jobOffers)
           .where(eq(jobOffers.applicationId, applicationId))
-          .orderBy(desc(jobOffers.createdAt))
+          .orderBy(desc(jobOffers.versionNumber), desc(jobOffers.createdAt))
           .limit(1);
 
         await this.applySignedOnSideEffects(
@@ -4151,11 +4449,27 @@ export class MarketplaceService {
     offer: typeof jobOffers.$inferSelect | null,
   ): Promise<void> {
     const now = new Date();
+    const signOnDate =
+      (offer?.expectedFlightDate ? String(offer.expectedFlightDate).slice(0, 10) : null) ??
+      (job.estimatedSignOnDate ? String(job.estimatedSignOnDate).slice(0, 10) : null) ??
+      now.toISOString().slice(0, 10);
+    const contractMonths = offer?.contractMonths ?? job.contractMonths ?? 6;
+    const signOnTs = new Date(signOnDate).getTime();
+    const estimatedSignOffDate = !Number.isNaN(signOnTs)
+      ? new Date(signOnTs + Math.max(1, contractMonths) * 30 * 86_400_000)
+          .toISOString()
+          .slice(0, 10)
+      : null;
 
-    // 1. Disable availability
+    // 1. Disable availability & switch rhythm to ONBOARD
     await tx
       .update(seafarerProfiles)
-      .set({ isAvailable: false, updatedAt: now })
+      .set({
+        isAvailable: false,
+        seaStatus: 'ONBOARD',
+        estimatedSignOffDate,
+        updatedAt: now,
+      })
       .where(eq(seafarerProfiles.userId, app.seafarerId));
 
     await tx
@@ -4172,17 +4486,17 @@ export class MarketplaceService {
 
     if (!existingLog) {
       const vesselName =
-        vessel?.name ?? (job.hideVesselName ? 'Confidential Vessel' : job.title);
-      const signOnDate =
-        (offer?.expectedFlightDate ? String(offer.expectedFlightDate).slice(0, 10) : null) ??
-        (job.estimatedSignOnDate ? String(job.estimatedSignOnDate).slice(0, 10) : null) ??
-        now.toISOString().slice(0, 10);
+        vessel?.name ??
+        offer?.vesselDisclosedName ??
+        (job.hideVesselName ? 'Confidential Vessel' : job.title);
+      const imoOrVrNumber =
+        vessel?.imoOrVrNumber ?? offer?.vesselDisclosedImoOrVr ?? null;
 
       await tx.insert(seaServiceLogs).values({
         seafarerId: app.seafarerId,
         vesselName: vesselName.slice(0, 140),
         vesselTypeCode: vessel?.vesselTypeCode ?? job.vesselTypeCode,
-        imoOrVrNumber: vessel?.imoOrVrNumber ?? null,
+        imoOrVrNumber,
         flagState: vessel?.flagState ?? null,
         dwt: vessel?.dwt ?? job.minDwt ?? null,
         grt: vessel?.grt ?? null,
@@ -4339,6 +4653,8 @@ export class MarketplaceService {
       certificateGradeVi: current.certificateGradeVi,
       englishLevelVi: current.englishLevelVi,
       isAvailable: current.isAvailable,
+      seaStatus: current.seaStatus ?? (current.isAvailable ? 'READY_TO_JOIN' : 'ONBOARD'),
+      estimatedSignOffDate: current.estimatedSignOffDate ?? null,
       readyToJoinDate: current.readyToJoinDate,
       preferredRoute: current.preferredRoute,
       preferredVesselTypes: current.preferredVesselTypes,
@@ -4409,6 +4725,16 @@ export class MarketplaceService {
             ? ''
             : serverRecord.englishLevelVi,
       isAvailable: input.isAvailable,
+      seaStatus:
+        input.seaStatus !== undefined
+          ? input.seaStatus
+          : input.isAvailable === false
+            ? 'ONBOARD'
+            : fallbackForOmitted('seaStatus'),
+      estimatedSignOffDate:
+        input.estimatedSignOffDate !== undefined
+          ? input.estimatedSignOffDate?.trim() || null
+          : fallbackForOmitted('estimatedSignOffDate'),
       readyToJoinDate:
         input.readyToJoinDate !== undefined
           ? input.readyToJoinDate?.trim() || null
@@ -4476,6 +4802,9 @@ export class MarketplaceService {
     const nextCertGrade = targetRecord.certificateGradeVi;
     const nextEnglish = targetRecord.englishLevelVi;
     const nextIsAvailable = targetRecord.isAvailable;
+    const nextSeaStatus =
+      targetRecord.seaStatus ?? (nextIsAvailable ? 'READY_TO_JOIN' : 'ONBOARD');
+    const nextEstimatedSignOffDate = targetRecord.estimatedSignOffDate || null;
     const nextReadyDate = targetRecord.readyToJoinDate || null;
     const nextPreferredRoute = targetRecord.preferredRoute;
     const preferredVesselTypes =
@@ -4525,6 +4854,8 @@ export class MarketplaceService {
           certificateGradeVi: nextCertGrade,
           englishLevelVi: nextEnglish,
           isAvailable: nextIsAvailable,
+          seaStatus: nextSeaStatus,
+          estimatedSignOffDate: nextEstimatedSignOffDate,
           readyToJoinDate: nextReadyDate,
           preferredRoute: nextPreferredRoute,
           preferredVesselTypes,
@@ -4548,6 +4879,8 @@ export class MarketplaceService {
             certificateGradeVi: nextCertGrade,
             englishLevelVi: nextEnglish,
             isAvailable: nextIsAvailable,
+            seaStatus: nextSeaStatus,
+            estimatedSignOffDate: nextEstimatedSignOffDate,
             readyToJoinDate: nextReadyDate,
             preferredRoute: nextPreferredRoute,
             preferredVesselTypes,
@@ -4981,6 +5314,8 @@ export class MarketplaceService {
       currency: j.currency,
       wageUnit: (j.wageUnit === 'PER_DAY' ? 'PER_DAY' : 'PER_MONTH') as 'PER_MONTH' | 'PER_DAY',
       victuallingAllowanceText: j.victuallingAllowanceText,
+      victuallingMode:
+        j.victuallingMode === 'CASH_ALLOWANCE' ? 'CASH_ALLOWANCE' : 'ONBOARD_CATERING',
       rejoiningBonusText: j.rejoiningBonusText ?? null,
       joiningPortCode: j.joiningPortCode ?? 'VN_HPH',
       workCountryCode: j.workCountryCode || resolvedLoc.country.code,
@@ -5006,6 +5341,8 @@ export class MarketplaceService {
         MaritimeJobListingDto['onboardInternet']
       >,
       acceptsNewOrCadet: j.acceptsNewOrCadet,
+      acceptsCadet: j.acceptsCadet ?? j.acceptsNewOrCadet,
+      acceptsFirstInRank: j.acceptsFirstInRank ?? false,
       englishRequirementVi: j.englishRequirementVi,
       isUrgent: j.isUrgent,
       status: j.status,
@@ -5018,6 +5355,11 @@ export class MarketplaceService {
       company,
       vessel,
       hideVesselName: j.hideVesselName,
+      lastHiringConfirmedAt: j.lastHiringConfirmedAt
+        ? j.lastHiringConfirmedAt instanceof Date
+          ? j.lastHiringConfirmedAt.toISOString()
+          : String(j.lastHiringConfirmedAt)
+        : null,
       createdAt: j.createdAt instanceof Date ? j.createdAt.toISOString() : String(j.createdAt),
     };
   }
@@ -5120,6 +5462,8 @@ export class MarketplaceService {
     return {
       id: row.id,
       applicationId: row.applicationId,
+      versionNumber: row.versionNumber ?? 1,
+      previousOfferId: row.previousOfferId ?? null,
       agreedSalary: row.agreedSalary,
       currency: row.currency,
       victuallingAllowance: row.victuallingAllowance ?? null,
@@ -5130,6 +5474,8 @@ export class MarketplaceService {
         ? String(row.expectedFlightDate).slice(0, 10)
         : null,
       contractMonths: row.contractMonths ?? null,
+      vesselDisclosedName: row.vesselDisclosedName ?? null,
+      vesselDisclosedImoOrVr: row.vesselDisclosedImoOrVr ?? null,
       notes: row.notes ?? null,
       status: row.status as JobOfferDto['status'],
       respondedAt: row.respondedAt ? row.respondedAt.toISOString() : null,
@@ -5143,6 +5489,12 @@ export class MarketplaceService {
     userRow: typeof users.$inferSelect,
     profile: typeof seafarerProfiles.$inferSelect,
   ): SeafarerBasicProfileDto {
+    const seaStatus: 'ONBOARD' | 'SHORE_LEAVE' | 'READY_TO_JOIN' =
+      profile.seaStatus === 'ONBOARD' || profile.seaStatus === 'SHORE_LEAVE'
+        ? profile.seaStatus
+        : profile.isAvailable
+          ? 'READY_TO_JOIN'
+          : 'ONBOARD';
     return {
       fullName: userRow.fullName,
       email: userRow.email,
@@ -5156,6 +5508,10 @@ export class MarketplaceService {
       certificateGradeVi: profile.certificateGradeVi ?? '',
       englishLevelVi: profile.englishLevelVi ?? '',
       isAvailable: profile.isAvailable,
+      seaStatus,
+      estimatedSignOffDate: profile.estimatedSignOffDate
+        ? String(profile.estimatedSignOffDate).slice(0, 10)
+        : null,
       readyToJoinDate: profile.readyToJoinDate ? String(profile.readyToJoinDate).slice(0, 10) : null,
       preferredRoute: profile.preferredRoute,
       preferredVesselTypes: Array.isArray(profile.preferredVesselTypes)
@@ -5219,6 +5575,8 @@ export class MarketplaceService {
       applicantSeaServices?: SeaServiceLogDto[];
       interview?: InterviewDto | null;
       offer?: JobOfferDto | null;
+      offerHistory?: JobOfferDto[];
+      disclosedVessel?: VesselSpecDto | null;
     },
   ): JobApplicationDto & { applicantSeaServices?: SeaServiceLogDto[] } {
     const fallbackMatch: QualificationMatchResult = {
@@ -5290,6 +5648,8 @@ export class MarketplaceService {
         : {}),
       ...(opts?.interview !== undefined ? { interview: opts.interview } : {}),
       ...(opts?.offer !== undefined ? { offer: opts.offer } : {}),
+      ...(opts?.offerHistory !== undefined ? { offerHistory: opts.offerHistory } : {}),
+      ...(opts?.disclosedVessel !== undefined ? { disclosedVessel: opts.disclosedVessel } : {}),
       coverNote: row.coverNote ?? null,
       createdAt:
         row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),

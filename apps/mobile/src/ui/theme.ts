@@ -1,35 +1,63 @@
 import { Platform, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native';
+import {
+  THEME_PALETTES,
+  useThemeStore,
+  type ColorPalette,
+  type ThemeMode,
+} from '../store/theme.store';
+
+export { THEME_PALETTES, useThemeStore, type ColorPalette, type ThemeMode };
 
 /**
- * Bảng màu lấy từ hải đồ: xanh Admiralty cho thao tác chính, xanh nước nông cho vùng đang chọn,
- * vàng cát cho lưu ý. Màu cam phao cứu sinh chỉ dùng cho việc gấp (thay ca, hết hạn gần).
+ * Bảng màu động 3 chế độ (Sáng hải đồ Admiralty / Tối cabin / Ánh sáng thấp ca đêm trên biển).
+ * Đối tượng `color` đọc trực tiếp từ palette đang kích hoạt qua getter, đồng thời các component
+ * đăng ký `useTheme()` để tự động render lại tức thì khi chuyển chế độ mà không cần tải lại trang.
  */
-export const color = {
-  ink: '#0F1F2E',
-  inkSoft: '#43566A',
-  inkMuted: '#5E7083',
-  line: '#DCE3EA',
-  lineStrong: '#BCC8D4',
-  canvas: '#F4F6F8',
-  surface: '#FFFFFF',
-  sunken: '#EDF1F5',
+const liveColor = {} as Record<keyof ColorPalette, string>;
+for (const key of Object.keys(THEME_PALETTES.LIGHT) as (keyof ColorPalette)[]) {
+  Object.defineProperty(liveColor, key, {
+    enumerable: true,
+    configurable: false,
+    get() {
+      return useThemeStore.getState().palette[key];
+    },
+  });
+}
 
-  primary: '#0B4F8A',
-  primaryHover: '#093F6E',
-  primaryDeep: '#0A2C4A',
-  shoal: '#E4EFF8',
-  shoalLine: '#B7D3E8',
+export const color: ColorPalette = liveColor;
 
-  urgent: '#B8400F',
-  urgentBg: '#FDEEE6',
-  ok: '#176B49',
-  okBg: '#E5F3EC',
-  sand: '#7A5307',
-  sandBg: '#FBF2DC',
-  danger: '#B3261E',
-  dangerBg: '#FCEBEA',
-  onDark: '#FFFFFF',
-} as const;
+export function getThemeElevation(mode: ThemeMode = useThemeStore.getState().mode): ViewStyle {
+  const isDark = mode !== 'LIGHT';
+  if (Platform.OS === 'web') {
+    return {
+      boxShadow: isDark
+        ? '0 14px 36px rgba(0, 0, 0, 0.52)'
+        : '0 12px 32px rgba(15, 31, 46, 0.16)',
+    } as ViewStyle;
+  }
+  return {
+    elevation: 8,
+    shadowColor: isDark ? '#000000' : '#0F1F2E',
+    shadowOpacity: isDark ? 0.42 : 0.16,
+    shadowRadius: 20,
+  };
+}
+
+export function useTheme() {
+  const mode = useThemeStore((s) => s.mode);
+  const palette = useThemeStore((s) => s.palette);
+  const setThemeMode = useThemeStore((s) => s.setThemeMode);
+  const cycleThemeMode = useThemeStore((s) => s.cycleThemeMode);
+  return {
+    mode,
+    color: palette,
+    isDark: mode !== 'LIGHT',
+    isLowLightSea: mode === 'LOW_LIGHT_SEA',
+    elevation: getThemeElevation(mode),
+    setThemeMode,
+    cycleThemeMode,
+  };
+}
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 6, md: 8, lg: 12, pill: 999 } as const;

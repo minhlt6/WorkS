@@ -23,6 +23,8 @@ export function useJobMatcher(): (job: MaritimeJobListingDto) => QualificationMa
               minDwt: job.minDwt,
               minEngineKw: job.minEngineKw,
               minRankExperienceMonths: job.minRankExperienceMonths,
+              minVesselTypeExperienceMonths: job.minVesselTypeExperienceMonths ?? 0,
+              isUrgent: job.isUrgent,
               estimatedSignOnDate: job.estimatedSignOnDate,
               requiredCertCodes: job.requiredCertCodes,
             },

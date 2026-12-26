@@ -88,6 +88,8 @@ export class MarketplaceController {
     @Query('crewNationalityMode') crewNationalityMode?: string,
     @Query('urgentOnly') urgentOnly?: string,
     @Query('acceptsNewOnly') acceptsNewOnly?: string,
+    @Query('acceptsCadetOnly') acceptsCadetOnly?: string,
+    @Query('acceptsFirstInRankOnly') acceptsFirstInRankOnly?: string,
     @Query('dwtBand') dwtBand?: string,
     @Query('sortBy') sortBy?: string,
     @Query('page') page?: string,
@@ -117,6 +119,8 @@ export class MarketplaceController {
       crewNationalityMode,
       urgentOnly: urgentOnly === 'true',
       acceptsNewOnly: acceptsNewOnly === 'true',
+      acceptsCadetOnly: acceptsCadetOnly === 'true',
+      acceptsFirstInRankOnly: acceptsFirstInRankOnly === 'true',
       dwtBand,
       sortBy,
       page: parsedPage && Number.isFinite(parsedPage) ? parsedPage : undefined,
@@ -196,6 +200,17 @@ export class MarketplaceController {
     @Body(new ZodValidationPipe(UpdateJobStatusSchema)) body: UpdateJobStatusInput,
   ) {
     return this.marketplace.updateEmployerJobStatus(user, id, body);
+  }
+
+  @Post('employer/jobs/:id/confirm-hiring')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('EMPLOYER')
+  confirmEmployerJobHiring(
+    @CurrentUser() user: JwtUserPayload,
+    @Param('id') id: string,
+  ) {
+    return this.marketplace.confirmEmployerJobHiring(user, id);
   }
 
   @Post('employer/jobs/:id/duplicate')

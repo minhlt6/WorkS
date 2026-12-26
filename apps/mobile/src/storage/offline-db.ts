@@ -18,6 +18,7 @@ export const localCertificatesTable = sqliteTable('local_certificates', {
   expiryDate: text('expiry_date'),
   localPrivateUri: text('local_private_uri'),
   remotePrivateKey: text('remote_private_key'),
+  fileSizeBytes: integer('file_size_bytes'),
   verifyStatus: text('verify_status').default('PENDING').notNull(),
   rejectionReason: text('rejection_reason'),
   syncState: text('sync_state').default('SYNCED').notNull(),
@@ -60,6 +61,7 @@ export interface LocalCertificateRecord {
   expiryDate: string | null;
   localPrivateUri: string | null;
   remotePrivateKey: string | null;
+  fileSizeBytes?: number | null;
   verifyStatus: string;
   rejectionReason: string | null;
   syncState: string;
@@ -105,6 +107,8 @@ export interface StoredBasicProfileData {
   preferredRoute: 'DOMESTIC_VRSB' | 'INTERNATIONAL' | 'BOTH';
   preferredVesselTypes: string[];
   isAvailable: boolean;
+  seaStatus?: 'ONBOARD' | 'SHORE_LEAVE' | 'READY_TO_JOIN';
+  estimatedSignOffDate?: string;
   readyToJoinDate: string;
   expectedSalaryMin: number;
   expectedCurrency: 'USD' | 'VND';
@@ -196,6 +200,7 @@ export async function initializeOfflineVault(userId?: string): Promise<void> {
       expiry_date TEXT,
       local_private_uri TEXT,
       remote_private_key TEXT,
+      file_size_bytes INTEGER,
       verify_status TEXT NOT NULL DEFAULT 'PENDING',
       rejection_reason TEXT,
       sync_state TEXT NOT NULL DEFAULT 'SYNCED',
@@ -231,6 +236,7 @@ export async function initializeOfflineVault(userId?: string): Promise<void> {
 
   for (const alterSql of [
     `ALTER TABLE local_certificates ADD COLUMN user_id TEXT NOT NULL DEFAULT '';`,
+    `ALTER TABLE local_certificates ADD COLUMN file_size_bytes INTEGER;`,
     `ALTER TABLE local_certificates ADD COLUMN verify_status TEXT NOT NULL DEFAULT 'PENDING';`,
     `ALTER TABLE local_certificates ADD COLUMN rejection_reason TEXT;`,
     `ALTER TABLE local_certificates ADD COLUMN version INTEGER;`,
@@ -300,6 +306,7 @@ export async function addOfflineCertificate(
     issuingAuthority?: string | null;
     issueDate?: string | null;
     privateFileKey?: string | null;
+    fileSizeBytes?: number | null;
   },
   userId?: string,
 ): Promise<LocalCertificateRecord | null> {
@@ -318,6 +325,7 @@ export async function addOfflineCertificate(
     expiryDate: input.expiryDate,
     localPrivateUri: null,
     remotePrivateKey: input.privateFileKey ?? null,
+    fileSizeBytes: input.fileSizeBytes ?? null,
     verifyStatus: 'PENDING',
     rejectionReason: null,
     syncState: 'PENDING_UPLOAD',
@@ -342,6 +350,7 @@ export async function addOfflineCertificate(
       .insert(localCertificatesTable)
       .values({
         ...record,
+        fileSizeBytes: record.fileSizeBytes ?? null,
         version: record.version ?? null,
         baseSnapshotJson: record.baseSnapshotJson ?? null,
       })
@@ -364,6 +373,7 @@ export async function updateOfflineCertificateFileKey(
   certId: string,
   remotePrivateKey: string,
   userId?: string,
+  fileSizeBytes?: number | null,
 ): Promise<void> {
   const uid = resolveVaultUserId(userId);
   if (!uid) return;
@@ -390,6 +400,7 @@ export async function updateOfflineCertificateFileKey(
             ...c,
             baseSnapshotJson: buildPreEditSnapshot(c),
             remotePrivateKey,
+            fileSizeBytes: fileSizeBytes !== undefined ? fileSizeBytes : (c.fileSizeBytes ?? null),
             syncState: 'PENDING_UPLOAD',
             updatedAt: nowIso,
           }
@@ -411,6 +422,7 @@ export async function updateOfflineCertificateFileKey(
     .update(localCertificatesTable)
     .set({
       remotePrivateKey,
+      ...(fileSizeBytes !== undefined ? { fileSizeBytes } : {}),
       ...(baseSnapshotJson ? { baseSnapshotJson } : {}),
       syncState: 'PENDING_UPLOAD',
       updatedAt: nowIso,
@@ -428,6 +440,7 @@ export async function replaceOfflineCertificates(
   const normalized = records.map((r) => ({
     ...r,
     userId: uid,
+    fileSizeBytes: r.fileSizeBytes ?? null,
     verifyStatus: r.verifyStatus ?? 'PENDING',
     rejectionReason: r.rejectionReason ?? null,
     syncState: r.syncState || 'SYNCED',

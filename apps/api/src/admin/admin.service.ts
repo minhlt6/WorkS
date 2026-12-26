@@ -1325,6 +1325,8 @@ export class AdminService {
       salaryMax: j.salaryMax ?? null,
       currency: j.currency,
       victuallingAllowanceText: j.victuallingAllowanceText,
+      victuallingMode:
+        j.victuallingMode === 'CASH_ALLOWANCE' ? 'CASH_ALLOWANCE' : 'ONBOARD_CATERING',
       joiningPortCode: j.joiningPortCode ?? 'VN_HPH',
       workCountryCode: j.workCountryCode || resolvedLoc.country.code,
       workRegionCode: j.workRegionCode || resolvedLoc.region.code,
@@ -1337,7 +1339,10 @@ export class AdminService {
       minDwt: j.minDwt ?? null,
       minEngineKw: j.minEngineKw ?? null,
       minRankExperienceMonths: j.minRankExperienceMonths,
+      minVesselTypeExperienceMonths: j.minVesselTypeExperienceMonths ?? 0,
       acceptsNewOrCadet: j.acceptsNewOrCadet,
+      acceptsCadet: j.acceptsCadet ?? j.acceptsNewOrCadet,
+      acceptsFirstInRank: j.acceptsFirstInRank ?? false,
       englishRequirementVi: j.englishRequirementVi,
       isUrgent: j.isUrgent,
       status: j.status,
@@ -1349,6 +1354,11 @@ export class AdminService {
       company,
       vessel,
       hideVesselName: j.hideVesselName,
+      lastHiringConfirmedAt: j.lastHiringConfirmedAt
+        ? j.lastHiringConfirmedAt instanceof Date
+          ? j.lastHiringConfirmedAt.toISOString()
+          : String(j.lastHiringConfirmedAt)
+        : null,
       createdAt: j.createdAt instanceof Date ? j.createdAt.toISOString() : String(j.createdAt),
     };
   }

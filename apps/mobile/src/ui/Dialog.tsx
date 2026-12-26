@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '../store/language.store';
 import { IconButton, Row, T } from './primitives';
-import { bp, color, elevation, radius, space } from './theme';
+import { bp, radius, space, useTheme } from './theme';
 
 /** Hộp thoại dùng chung: giữa màn hình trên máy tính, tấm trượt sát đáy trên điện thoại. */
 export function Dialog({
@@ -30,8 +30,49 @@ export function Dialog({
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { dict } = useI18n();
+  const { color, elevation, isDark } = useTheme();
   const sheet = win.width < bp.tablet;
   const padH = sheet ? space.lg : space.xl;
+
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        root: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+        scrim: { backgroundColor: isDark ? 'rgba(0,0,0,0.72)' : 'rgba(15,31,46,0.5)' },
+        panel: {
+          backgroundColor: color.surface,
+          borderRadius: radius.lg,
+          borderWidth: isDark ? 1 : 0,
+          borderColor: color.line,
+          overflow: 'hidden',
+        },
+        head: {
+          paddingHorizontal: space.xl,
+          paddingVertical: space.lg,
+          borderBottomWidth: 1,
+          borderBottomColor: color.line,
+        },
+        toolbar: {
+          paddingHorizontal: space.xl,
+          paddingVertical: space.md,
+          borderBottomWidth: 1,
+          borderBottomColor: color.line,
+        },
+        foot: {
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+          gap: space.sm,
+          paddingHorizontal: space.xl,
+          paddingVertical: space.md,
+          borderTopWidth: 1,
+          borderTopColor: color.line,
+        },
+      }),
+    [color, isDark],
+  );
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={[styles.root, sheet ? { justifyContent: 'flex-end' } : { padding: space.lg }]}>
@@ -90,22 +131,3 @@ export function Dialog({
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  scrim: { backgroundColor: 'rgba(15,31,46,0.5)' },
-  panel: { backgroundColor: color.surface, borderRadius: radius.lg, overflow: 'hidden' },
-  head: { paddingHorizontal: space.xl, paddingVertical: space.lg, borderBottomWidth: 1, borderBottomColor: color.line },
-  toolbar: { paddingHorizontal: space.xl, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: color.line },
-  foot: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: space.sm,
-    paddingHorizontal: space.xl,
-    paddingVertical: space.md,
-    borderTopWidth: 1,
-    borderTopColor: color.line,
-  },
-});

@@ -59,6 +59,20 @@ export function ProfileDialog({ visible, onClose }: { visible: boolean; onClose:
         {text(c('passport'), s.passportNumber, (passportNumber) => set({ passportNumber }))}
         {text(x.certGradeLabel, s.certificateGradeVi, (certificateGradeVi) => set({ certificateGradeVi }))}
         {text(x.englishLevelLabel, s.englishLevelVi, (englishLevelVi) => set({ englishLevelVi }))}
+        <Field
+          label={
+            language === 'vi'
+              ? 'Ngày dự kiến rời tàu (Sign-off)'
+              : 'Estimated Sign-off Date'
+          }
+          style={cell}
+        >
+          <DateField
+            label={language === 'vi' ? 'Dự kiến rời tàu' : 'Estimated Sign-off'}
+            value={s.estimatedSignOffDate}
+            onChange={(estimatedSignOffDate) => set({ estimatedSignOffDate })}
+          />
+        </Field>
         <Field label={c('readyDate')} style={cell}>
           <DateField
             label={c('readyDate')}
@@ -91,6 +105,28 @@ export function ProfileDialog({ visible, onClose }: { visible: boolean; onClose:
           </Row>
         </Field>
       </Row>
+      <Field label={language === 'vi' ? 'Nhịp nghề biển (Trạng thái hiện tại)' : 'Current Sea Rhythm'}>
+        <Segmented
+          value={s.seaStatus}
+          onChange={(seaStatus) =>
+            set({ seaStatus: seaStatus as 'ONBOARD' | 'SHORE_LEAVE' | 'READY_TO_JOIN' })
+          }
+          items={[
+            {
+              key: 'ONBOARD',
+              label: language === 'vi' ? 'Đang đi tàu' : 'Onboard',
+            },
+            {
+              key: 'SHORE_LEAVE',
+              label: language === 'vi' ? 'Đang nghỉ bờ' : 'Shore Leave',
+            },
+            {
+              key: 'READY_TO_JOIN',
+              label: language === 'vi' ? 'Sẵn sàng nhận tàu' : 'Ready to Join',
+            },
+          ]}
+        />
+      </Field>
       <Field label={c('route')}>
         <Segmented
           value={s.preferredRoute === 'DOMESTIC_VRSB' ? 'DOMESTIC_VRSB' : 'INTERNATIONAL'}

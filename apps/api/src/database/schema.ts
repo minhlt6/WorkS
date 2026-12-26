@@ -180,6 +180,8 @@ export const seafarerProfiles = pgTable('seafarer_profiles', {
   certificateGradeVi: varchar('certificate_grade_vi', { length: 200 }),
   englishLevelVi: varchar('english_level_vi', { length: 160 }),
   isAvailable: boolean('is_available').default(true).notNull(),
+  seaStatus: varchar('sea_status', { length: 24 }).default('READY_TO_JOIN').notNull(),
+  estimatedSignOffDate: date('estimated_sign_off_date'),
   readyToJoinDate: date('ready_to_join_date'),
   totalSeaMonths: integer('total_sea_months').default(0).notNull(),
   preferredRoute: routeScopeEnum('preferred_route').default('BOTH').notNull(),
@@ -207,6 +209,7 @@ export const seafarerCertificates = pgTable(
     issueDate: date('issue_date'),
     expiryDate: date('expiry_date'),
     privateFileKey: varchar('private_file_key', { length: 512 }),
+    fileSizeBytes: integer('file_size_bytes'),
     verifyStatus: verificationStatusEnum('verify_status').default('PENDING').notNull(),
     verifiedByAdminId: uuid('verified_by_admin_id').references(() => users.id),
     rejectionReason: text('rejection_reason'),
@@ -378,6 +381,9 @@ export const jobPosts = pgTable(
     victuallingAllowanceText: varchar('victualling_allowance_text', { length: 120 })
       .default('10 USD/ngày (hoặc 130.000đ/ngày)')
       .notNull(),
+    victuallingMode: varchar('victualling_mode', { length: 30 })
+      .default('ONBOARD_CATERING')
+      .notNull(),
     rejoiningBonusText: varchar('rejoining_bonus_text', { length: 160 }),
     joiningPortCode: varchar('joining_port_code', { length: 30 }),
     workCountryCode: varchar('work_country_code', { length: 8 }).default('VN').notNull(),
@@ -405,6 +411,8 @@ export const jobPosts = pgTable(
       .default('LIMITED_QUOTA')
       .notNull(),
     acceptsNewOrCadet: boolean('accepts_new_or_cadet').default(false).notNull(),
+    acceptsCadet: boolean('accepts_cadet').default(false).notNull(),
+    acceptsFirstInRank: boolean('accepts_first_in_rank').default(false).notNull(),
     englishRequirementVi: varchar('english_requirement_vi', { length: 240 })
       .default('Giao tiếp hàng hải cơ bản')
       .notNull(),
@@ -415,6 +423,9 @@ export const jobPosts = pgTable(
     appliedCount: integer('applied_count').default(0).notNull(),
     viewCount: integer('view_count').default(0).notNull(),
     status: jobStatusEnum('status').default('ACTIVE').notNull(),
+    lastHiringConfirmedAt: timestamp('last_hiring_confirmed_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -802,6 +813,8 @@ export const jobOffers = pgTable(
     applicationId: uuid('application_id')
       .notNull()
       .references(() => applications.id, { onDelete: 'cascade' }),
+    versionNumber: integer('version_number').default(1).notNull(),
+    previousOfferId: uuid('previous_offer_id'),
     agreedSalary: integer('agreed_salary').notNull(),
     currency: currencyEnum('currency').notNull(),
     victuallingAllowance: varchar('victualling_allowance', { length: 120 }),
@@ -810,6 +823,8 @@ export const jobOffers = pgTable(
     portAgentContact: varchar('port_agent_contact', { length: 160 }),
     expectedFlightDate: date('expected_flight_date'),
     contractMonths: integer('contract_months').notNull(),
+    vesselDisclosedName: varchar('vessel_disclosed_name', { length: 140 }),
+    vesselDisclosedImoOrVr: varchar('vessel_disclosed_imo_or_vr', { length: 40 }),
     notes: text('notes'),
     status: varchar('status', { length: 24 }).default('PENDING').notNull(),
     respondedAt: timestamp('responded_at', { withTimezone: true }),

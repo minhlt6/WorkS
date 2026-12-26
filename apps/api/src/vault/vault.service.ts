@@ -6,14 +6,22 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { CERTIFICATE_TYPES, MARITIME_RANKS, VESSEL_TYPES } from '@crewlink/maritime-constants';
 import type {
+  BatchCertificateOcrDraftInput,
+  BatchCertificateOcrDraftResponseDto,
+  BatchCertificateOcrDraftResultItemDto,
   DocumentAccessGrantDto,
   DocumentAuditLogDto,
   ExtractCvDocumentInput,
   ExtractCvDocumentResponseDto,
+  SeafarerBasicProfileDto,
   SeafarerCertificateDto,
   SeaServiceLogDto,
   SeaServiceLogInput,
+  SignOffVoyageInput,
+  SignOffVoyageResponseDto,
   SyncConflictItemDto,
   UpsertCertificateInput,
   VaultSyncBatchInput,
@@ -22,6 +30,11 @@ import type {
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import * as mammoth from 'mammoth';
 import pdfParseImport from 'pdf-parse';
+import {
+  CERTIFICATE_OCR_PROVIDER,
+  ConfigurableHttpCertificateOcrProvider,
+  type ICertificateOcrProvider,
+} from '../admin/ocr.provider';
 import { threeWayMergeRecord } from '../common/utils/three-way-merge';
 import { DRIZZLE_DB, DrizzleDatabase } from '../database/database.module';
 import {
@@ -32,6 +45,7 @@ import {
   jobPosts,
   seaServiceLogs,
   seafarerCertificates,
+  seafarerCvs,
   seafarerProfiles,
   seafarerSavedJobs,
   seafarerTalents,
@@ -273,14 +287,22 @@ function normalizeRequiredDate(value: string, fieldName: string): string {
 
 @Injectable()
 export class VaultService {
+  private readonly ocr: ICertificateOcrProvider;
+
   constructor(
     @Inject(DRIZZLE_DB) private readonly db: DrizzleDatabase,
     private readonly storageService: StorageService,
     @Optional() private readonly cache?: CacheService,
-  ) {}
+    @Optional() private readonly config?: ConfigService,
+    @Optional()
+    @Inject(CERTIFICATE_OCR_PROVIDER)
+    ocrProvider?: ICertificateOcrProvider,
+  ) {
+    this.ocr = ocrProvider ?? new ConfigurableHttpCertificateOcrProvider(this.config);
+  }
 
   // =========================================================================
-  // 1. Certificates CRUD
+  // 1. Certificates CRUD & Batch OCR Draft Queue
   // =========================================================================
 
   async listCertificates(seafarerId: string): Promise<SeafarerCertificateDto[]> {
@@ -297,11 +319,15 @@ export class VaultService {
     seafarerId: string,
     input: UpsertCertificateInput,
   ): Promise<SeafarerCertificateDto> {
+    let verifiedSizeBytes = input.fileSizeBytes ?? null;
     if (input.privateFileKey) {
-      await this.storageService.verifyStoredObject(
+      const verified = await this.storageService.verifyStoredObject(
         input.privateFileKey,
         `certificates/${seafarerId}/`,
       );
+      if (verified && typeof verified.sizeBytes === 'number' && verified.sizeBytes > 0) {
+        verifiedSizeBytes = verified.sizeBytes;
+      }
     }
 
     const issueDate = normalizeOptionalDate(input.issueDate, 'issueDate');
@@ -320,6 +346,7 @@ export class VaultService {
           issueDate,
           expiryDate,
           privateFileKey: input.privateFileKey?.trim() || null,
+          fileSizeBytes: verifiedSizeBytes,
           verifyStatus: 'PENDING',
         })
         .returning();
@@ -359,11 +386,21 @@ export class VaultService {
         ? input.privateFileKey?.trim() || null
         : existing.privateFileKey;
 
+    let nextFileSizeBytes =
+      input.fileSizeBytes !== undefined
+        ? input.fileSizeBytes
+        : (existing.fileSizeBytes ?? null);
+
     if (nextFileKey) {
-      await this.storageService.verifyStoredObject(
+      const verified = await this.storageService.verifyStoredObject(
         nextFileKey,
         `certificates/${seafarerId}/`,
       );
+      if (verified && typeof verified.sizeBytes === 'number' && verified.sizeBytes > 0) {
+        nextFileSizeBytes = verified.sizeBytes;
+      }
+    } else {
+      nextFileSizeBytes = null;
     }
 
     const issueDate =
@@ -410,6 +447,7 @@ export class VaultService {
           issueDate,
           expiryDate,
           privateFileKey: nextFileKey,
+          fileSizeBytes: nextFileSizeBytes,
           ...(metadataChanged
             ? {
                 verifyStatus: 'PENDING' as const,
@@ -1055,7 +1093,7 @@ export class VaultService {
             matchedExpiryDate !== nextExpiryDate ||
             (matched.issuingAuthority ?? null) !== nextIssuingAuthority;
 
-          if (metadataChanged) {
+          if (metadataChanged || item.fileSizeBytes !== undefined) {
             await tx
               .update(seafarerCertificates)
               .set({
@@ -1063,9 +1101,14 @@ export class VaultService {
                 issueDate: nextIssueDate,
                 expiryDate: nextExpiryDate,
                 privateFileKey: nextFileKey,
-                verifyStatus: 'PENDING' as const,
-                verifiedByAdminId: null,
-                rejectionReason: null,
+                ...(item.fileSizeBytes !== undefined ? { fileSizeBytes: item.fileSizeBytes } : {}),
+                ...(metadataChanged
+                  ? {
+                      verifyStatus: 'PENDING' as const,
+                      verifiedByAdminId: null,
+                      rejectionReason: null,
+                    }
+                  : {}),
                 version: matched.version + 1,
                 updatedAt: now,
               })
@@ -1088,6 +1131,7 @@ export class VaultService {
               issueDate,
               expiryDate,
               privateFileKey,
+              fileSizeBytes: item.fileSizeBytes ?? null,
               verifyStatus: 'PENDING',
             })
             .returning({ id: seafarerCertificates.id });
@@ -1924,6 +1968,422 @@ export class VaultService {
     }
   }
 
+  // =========================================================================
+  // Batch Certificate OCR Draft Queue & Active Voyage Sign-Off -> CV Bridge
+  // =========================================================================
+
+  private inferDraftFromHints(params: {
+    fileName: string;
+    rawTextHint?: string;
+    certTypeHint?: string;
+    index: number;
+  }): {
+    certTypeCode: string;
+    certNumber: string;
+    issuingAuthority: string | null;
+    issueDate: string | null;
+    expiryDate: string | null;
+  } {
+    const corpus = `${params.fileName} ${params.rawTextHint ?? ''}`.trim();
+    const validHint = CERTIFICATE_TYPES.find((c) => c.code === params.certTypeHint)?.code;
+
+    const CERT_PATTERNS: ReadonlyArray<{ code: string; regex: RegExp }> = [
+      { code: 'SEAMAN_BOOK', regex: /(?:\bseaman[\s_-]*book\b|\bs[oổ][\s_-]*thuy[eề]n[\s_-]*vi[eê]n\b|\bsirb\b)/i },
+      { code: 'PASSPORT', regex: /(?:\bpassport\b|\bh[oộ][\s_-]*chi[eế]u\b)/i },
+      { code: 'US_VISA_C1D', regex: /(?:\bc1[\s/_-]*d\b|\bus[\s_-]*visa\b)/i },
+      { code: 'COC_DECK_MGMT_3000GT', regex: /(?:\b3000\s*gt\b|\bii[\s/_-]*2\b|\bmaster\b|\bchief[\s_-]*mate\b)/i },
+      { code: 'COC_ENGINE_MGMT_3000KW', regex: /(?:\b3000\s*kw\b|\biii[\s/_-]*2\b|\bchief[\s_-]*eng)/i },
+      { code: 'COC_ETO_III6', regex: /(?:\biii[\s/_-]*6\b|\beto\b)/i },
+      { code: 'COC_DOMESTIC_VRSB', regex: /(?:\bvr[\s_-]*sb\b|\bn[oộ]i[\s_-]*[đd][iị]a\b)/i },
+      { code: 'COC_STCW_OFFICER', regex: /(?:\bgcnkncm\b|\bcoc\b)/i },
+      { code: 'STCW_BST', regex: /(?:\bbst\b|\bvi[\s/_-]*1\b|\ban[\s_-]*to[aà]n[\s_-]*c[oơ][\s_-]*b[aả]n\b)/i },
+      { code: 'STCW_PSCRB', regex: /(?:\bpscrb\b|\bvi[\s/_-]*2\b|\bxu[oồ]ng[\s_-]*c[uứ]u[\s_-]*sinh\b)/i },
+      { code: 'STCW_AFF', regex: /(?:\baff\b|\bvi[\s/_-]*3\b|\bch[uữ]a[\s_-]*ch[aá]y\b)/i },
+      { code: 'STCW_ECDIS', regex: /(?:\becdis\b|\bh[aả]i[\s_-]*[đd][oồ]\b)/i },
+      { code: 'STCW_GMDSS', regex: /(?:\bgmdss\b|\bgoc\b)/i },
+      { code: 'STCW_TANKER_ADVANCED', regex: /(?:\badvanced[\s_-]*tanker\b|\btas?co\b)/i },
+      { code: 'STCW_TANKER_BASIC', regex: /(?:\bbasic[\s_-]*tanker\b|\btanker\b|\bt[aà]u[\s_-]*d[aầ]u\b)/i },
+      { code: 'MEDICAL_FITNESS_MLC', regex: /(?:\bmedical\b|\bs[uứ]c[\s_-]*kh[oỏ]e\b|\bmlc\b)/i },
+      { code: 'MARLINS_ENGLISH', regex: /(?:\bmarlins\b|\bces\b)/i },
+    ];
+
+    let certTypeCode = validHint ?? 'STCW_BST';
+    if (!validHint) {
+      for (const pat of CERT_PATTERNS) {
+        if (pat.regex.test(corpus)) {
+          certTypeCode = pat.code;
+          break;
+        }
+      }
+    }
+
+    const dates = Array.from(corpus.matchAll(/\b(20\d{2})[-/_](0[1-9]|1[0-2])[-/_](0[1-9]|[12]\d|3[01])\b/g)).map(
+      (m) => `${m[1]}-${m[2]}-${m[3]}`,
+    );
+    const dmyMatches = Array.from(
+      corpus.matchAll(/\b(0[1-9]|[12]\d|3[01])[-/](0[1-9]|1[0-2])[-/](20\d{2})\b/g),
+    ).map((m) => `${m[3]}-${m[2]}-${m[1]}`);
+    const allDates = Array.from(new Set([...dates, ...dmyMatches])).sort();
+
+    let issueDate: string | null = null;
+    let expiryDate: string | null = null;
+    if (allDates.length >= 2) {
+      issueDate = allDates[0]!;
+      expiryDate = allDates[allDates.length - 1]!;
+    } else if (allDates.length === 1) {
+      expiryDate = allDates[0]!;
+    }
+
+    const numMatch =
+      corpus.match(/(?:no\.?|s[oố]|id|number)[:\s#-]*([A-Z0-9][A-Z0-9/-]{3,24})/i) ??
+      corpus.match(/\b([A-Z]{2,6}[-_][0-9]{4,14})\b/i);
+    const certNumber = numMatch
+      ? numMatch[1]!.toUpperCase()
+      : `NHAP-${String(params.index + 1).padStart(2, '0')}`;
+
+    const authority = /\b(?:c[uụ]c\s*h[aà]ng\s*h[aả]i|vinamarine)\b/i.test(corpus)
+      ? 'Cục Hàng hải Việt Nam'
+      : /\b(?:panama)\b/i.test(corpus)
+        ? 'Panama Maritime Authority'
+        : null;
+
+    return {
+      certTypeCode,
+      certNumber,
+      issuingAuthority: authority,
+      issueDate,
+      expiryDate,
+    };
+  }
+
+  async extractBatchCertificateDrafts(
+    seafarerId: string,
+    input: BatchCertificateOcrDraftInput,
+  ): Promise<BatchCertificateOcrDraftResponseDto> {
+    const items: BatchCertificateOcrDraftResultItemDto[] = [];
+
+    for (let idx = 0; idx < input.items.length; idx += 1) {
+      const item = input.items[idx]!;
+      let verifiedSizeBytes = item.fileSizeBytes ?? null;
+      const cleanKey = item.privateFileKey?.trim() || null;
+
+      if (cleanKey) {
+        if (!cleanKey.startsWith(`certificates/${seafarerId}/`)) {
+          throw new ForbiddenException('Tệp chứng chỉ nháp không thuộc kho lưu trữ của thuyền viên');
+        }
+        const verified = await this.storageService.verifyStoredObject(
+          cleanKey,
+          `certificates/${seafarerId}/`,
+        );
+        if (verified && typeof verified.sizeBytes === 'number' && verified.sizeBytes > 0) {
+          verifiedSizeBytes = verified.sizeBytes;
+        }
+      }
+
+      const fallback = this.inferDraftFromHints({
+        fileName: item.fileName,
+        rawTextHint: item.rawTextHint,
+        certTypeHint: item.certTypeHint,
+        index: idx,
+      });
+
+      if (cleanKey) {
+        const ocrRes = await this.ocr.extractCertificate({
+          certId: item.draftId,
+          certTypeCode: fallback.certTypeCode,
+          privateFileKey: cleanKey,
+        });
+
+        if (ocrRes.status === 'EXTRACTED' && ocrRes.extractedFields) {
+          items.push({
+            draftId: item.draftId,
+            fileName: item.fileName,
+            fileSizeBytes: verifiedSizeBytes,
+            privateFileKey: cleanKey,
+            ocrStatus: 'EXTRACTED',
+            confidence: ocrRes.confidence,
+            suggestedCertTypeCode:
+              ocrRes.extractedFields.certTypeCode || fallback.certTypeCode,
+            suggestedCertNumber:
+              ocrRes.extractedFields.certNumber || fallback.certNumber,
+            suggestedIssuingAuthority:
+              ocrRes.extractedFields.issuingAuthority ?? fallback.issuingAuthority,
+            suggestedIssueDate: ocrRes.extractedFields.issueDate ?? fallback.issueDate,
+            suggestedExpiryDate: ocrRes.extractedFields.expiryDate ?? fallback.expiryDate,
+            messageVi: ocrRes.messageVi,
+            requiresManualReview: true,
+          });
+          continue;
+        }
+
+        items.push({
+          draftId: item.draftId,
+          fileName: item.fileName,
+          fileSizeBytes: verifiedSizeBytes,
+          privateFileKey: cleanKey,
+          ocrStatus: ocrRes.status === 'NOT_CONFIGURED' ? 'NOT_CONFIGURED' : ocrRes.status,
+          confidence: null,
+          suggestedCertTypeCode: fallback.certTypeCode,
+          suggestedCertNumber: fallback.certNumber,
+          suggestedIssuingAuthority: fallback.issuingAuthority,
+          suggestedIssueDate: fallback.issueDate,
+          suggestedExpiryDate: fallback.expiryDate,
+          messageVi:
+            ocrRes.status === 'NOT_CONFIGURED'
+              ? 'Chưa bật dịch vụ OCR đám mây — đã dựng nháp từ tên tệp/văn bản, vui lòng kiểm tra và xác nhận.'
+              : ocrRes.messageVi,
+          requiresManualReview: true,
+        });
+      } else {
+        items.push({
+          draftId: item.draftId,
+          fileName: item.fileName,
+          fileSizeBytes: verifiedSizeBytes,
+          privateFileKey: null,
+          ocrStatus: item.rawTextHint?.trim() ? 'HEURISTIC_DRAFT' : 'NO_FILE_ATTACHED',
+          confidence: null,
+          suggestedCertTypeCode: fallback.certTypeCode,
+          suggestedCertNumber: fallback.certNumber,
+          suggestedIssuingAuthority: fallback.issuingAuthority,
+          suggestedIssueDate: fallback.issueDate,
+          suggestedExpiryDate: fallback.expiryDate,
+          messageVi:
+            'Đã tạo hàng nháp từ thông tin tệp — vui lòng đối chiếu số hiệu và ngày hết hạn trước khi lưu vào Ví STCW.',
+          requiresManualReview: true,
+        });
+      }
+    }
+
+    return {
+      items,
+      processedAt: new Date().toISOString(),
+    };
+  }
+
+  async signOffVoyage(
+    seafarerId: string,
+    seaServiceId: string,
+    input: SignOffVoyageInput,
+  ): Promise<SignOffVoyageResponseDto> {
+    if (!isValidUuid(seaServiceId)) {
+      throw new NotFoundException('Không tìm thấy chuyến đi biển này');
+    }
+
+    const signOffDate = normalizeRequiredDate(input.signOffDate, 'signOffDate');
+
+    const [existingRow] = await this.db
+      .select({
+        log: seaServiceLogs,
+        endorsedByCompanyName: companies.name,
+      })
+      .from(seaServiceLogs)
+      .leftJoin(companies, eq(seaServiceLogs.endorsedByCompanyId, companies.id))
+      .where(eq(seaServiceLogs.id, seaServiceId))
+      .limit(1);
+
+    if (!existingRow) {
+      throw new NotFoundException('Không tìm thấy chuyến đi biển này');
+    }
+    if (existingRow.log.seafarerId !== seafarerId) {
+      throw new ForbiddenException('Bạn không có quyền hoàn tất chuyến đi biển của người khác');
+    }
+
+    const signOnIso = String(existingRow.log.signOnDate).slice(0, 10);
+    const signOnTs = new Date(signOnIso).getTime();
+    const signOffTs = new Date(signOffDate).getTime();
+    if (!Number.isNaN(signOnTs) && !Number.isNaN(signOffTs) && signOffTs < signOnTs) {
+      throw new BadRequestException('Ngày rời tàu (Sign-off) không được nhỏ hơn ngày xuống tàu');
+    }
+
+    const computedMonths =
+      !Number.isNaN(signOnTs) && !Number.isNaN(signOffTs)
+        ? Math.max(1, Math.round((signOffTs - signOnTs) / (30 * 86_400_000)))
+        : Math.max(1, existingRow.log.monthsServed);
+
+    const restDays = Math.max(0, input.restDays ?? 21);
+    const computedReadyDate = input.readyToJoinDate?.trim()
+      ? normalizeRequiredDate(input.readyToJoinDate, 'readyToJoinDate')
+      : !Number.isNaN(signOffTs)
+        ? new Date(signOffTs + restDays * 86_400_000).toISOString().slice(0, 10)
+        : signOffDate;
+
+    const now = new Date();
+    const result = await this.db.transaction(async (tx) => {
+      await this.ensureSeafarerProfileExists(tx, seafarerId);
+
+      const [updatedLog] = await tx
+        .update(seaServiceLogs)
+        .set({
+          signOffDate,
+          monthsServed: computedMonths,
+          version: (existingRow.log.version ?? 1) + 1,
+          updatedAt: now,
+        })
+        .where(eq(seaServiceLogs.id, seaServiceId))
+        .returning();
+
+      const totalSeaMonths = await this.recomputeTotalSeaMonths(tx, seafarerId);
+
+      const [currentProfile] = await tx
+        .select()
+        .from(seafarerProfiles)
+        .where(eq(seafarerProfiles.userId, seafarerId))
+        .limit(1);
+
+      const [updatedProfile] = await tx
+        .update(seafarerProfiles)
+        .set({
+          isAvailable: true,
+          seaStatus: 'SHORE_LEAVE',
+          estimatedSignOffDate: signOffDate,
+          readyToJoinDate: computedReadyDate,
+          totalSeaMonths,
+          version: (currentProfile?.version ?? 1) + 1,
+          updatedAt: now,
+        })
+        .where(eq(seafarerProfiles.userId, seafarerId))
+        .returning();
+
+      await tx
+        .update(seafarerTalents)
+        .set({
+          isAvailable: true,
+          readyToJoinDate: computedReadyDate,
+          totalSeaMonths,
+          updatedAt: now,
+        })
+        .where(eq(seafarerTalents.userId, seafarerId));
+
+      let syncedCvId: string | null = null;
+      if (input.syncToDefaultCv) {
+        const cvRows = await tx
+          .select()
+          .from(seafarerCvs)
+          .where(eq(seafarerCvs.seafarerId, seafarerId))
+          .orderBy(desc(seafarerCvs.isDefaultForApply), desc(seafarerCvs.updatedAt))
+          .limit(1);
+
+        const targetCv = cvRows[0];
+        if (targetCv && targetCv.cvDataJson) {
+          const rankDef = MARITIME_RANKS.find((r) => r.code === updatedLog!.rankCode);
+          const vesselDef = VESSEL_TYPES.find((v) => v.code === updatedLog!.vesselTypeCode);
+          const expId = `voyage-${updatedLog!.id.slice(0, 12)}`;
+          const newExp = {
+            id: expId,
+            vesselOrCompany: [updatedLog!.vesselName, updatedLog!.companyName]
+              .filter(Boolean)
+              .join(' — '),
+            roleTitle: rankDef
+              ? `${rankDef.nameVi} (${rankDef.shortCode})`
+              : updatedLog!.rankCode,
+            vesselSpecs: [
+              vesselDef?.nameVi.split(' (')[0] ?? updatedLog!.vesselTypeCode,
+              updatedLog!.dwt ? `${updatedLog!.dwt.toLocaleString('en-US')} DWT` : null,
+              updatedLog!.engineKw
+                ? `${updatedLog!.engineKw.toLocaleString('en-US')} kW`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            periodText: `${signOnIso} → ${signOffDate} (${computedMonths} tháng)`,
+            monthsServed: computedMonths,
+            vesselTypeCode: updatedLog!.vesselTypeCode,
+            rankCode: updatedLog!.rankCode,
+            dwt: updatedLog!.dwt ?? 0,
+            engineKw: updatedLog!.engineKw ?? 0,
+            achievementsText:
+              updatedLog!.endorsementStatus === 'ENDORSED'
+                ? 'Hoàn thành hợp đồng an toàn, được doanh nghiệp xác nhận thâm niên trên CrewLink VN.'
+                : 'Hoàn thành chuyến đi biển theo sổ thuyền viên.',
+          };
+
+          const prevExps = Array.isArray(targetCv.cvDataJson.experiences)
+            ? targetCv.cvDataJson.experiences
+            : [];
+          const filtered = prevExps.filter((e) => e.id !== expId);
+          const nextCvDoc = {
+            ...targetCv.cvDataJson,
+            readyToJoinDate: computedReadyDate,
+            availabilityText: `Đang nghỉ bờ • Nhận tàu mới từ ${computedReadyDate}`,
+            experiences: [newExp, ...filtered].slice(0, 50),
+            updatedAt: now.toISOString(),
+          };
+
+          await tx
+            .update(seafarerCvs)
+            .set({
+              cvDataJson: nextCvDoc,
+              version: (targetCv.version ?? 1) + 1,
+              updatedAt: now,
+            })
+            .where(eq(seafarerCvs.id, targetCv.id));
+          syncedCvId = targetCv.id;
+        }
+      }
+
+      const [userRow] = await tx
+        .select()
+        .from(users)
+        .where(eq(users.id, seafarerId))
+        .limit(1);
+
+      return {
+        updatedLog: updatedLog!,
+        updatedProfile: updatedProfile!,
+        userRow: userRow!,
+        syncedCvId,
+      };
+    });
+
+    await this.invalidateTalentsCache();
+
+    const seaService = this.mapSeaServiceRow({
+      ...result.updatedLog,
+      signOnDate: String(result.updatedLog.signOnDate).slice(0, 10),
+      signOffDate: result.updatedLog.signOffDate
+        ? String(result.updatedLog.signOffDate).slice(0, 10)
+        : null,
+      endorsedByCompanyName: existingRow.endorsedByCompanyName ?? null,
+    });
+
+    const profile: SeafarerBasicProfileDto = {
+      fullName: result.userRow.fullName,
+      email: result.userRow.email,
+      phone: result.userRow.phone ?? '',
+      dateOfBirth: result.updatedProfile.dateOfBirth
+        ? String(result.updatedProfile.dateOfBirth).slice(0, 10)
+        : null,
+      homeCityVi: result.updatedProfile.homeCityVi ?? '',
+      nearestPortCode: result.updatedProfile.nearestPortCode ?? 'VN_HPH',
+      seamanBookNumber: result.updatedProfile.seamanBookNumber ?? null,
+      passportNumber: result.updatedProfile.passportNumber ?? null,
+      currentRankCode: result.updatedProfile.currentRankCode,
+      certificateGradeVi: result.updatedProfile.certificateGradeVi ?? '',
+      englishLevelVi: result.updatedProfile.englishLevelVi ?? '',
+      isAvailable: result.updatedProfile.isAvailable,
+      seaStatus: 'SHORE_LEAVE',
+      estimatedSignOffDate: signOffDate,
+      readyToJoinDate: computedReadyDate,
+      preferredRoute: result.updatedProfile.preferredRoute,
+      preferredVesselTypes: Array.isArray(result.updatedProfile.preferredVesselTypes)
+        ? result.updatedProfile.preferredVesselTypes
+        : ['BULK_CARRIER'],
+      expectedSalaryMin: result.updatedProfile.expectedSalaryMin ?? null,
+      expectedCurrency: result.updatedProfile.expectedCurrency,
+      bio: result.updatedProfile.bio ?? null,
+      defaultCoverNote: result.updatedProfile.defaultCoverNote ?? null,
+      appliedTemplateId: result.updatedProfile.appliedTemplateId ?? null,
+      version: result.updatedProfile.version,
+      updatedAt: result.updatedProfile.updatedAt.toISOString(),
+    };
+
+    return {
+      seaService,
+      profile,
+      syncedCvId: result.syncedCvId,
+    };
+  }
+
   private mapCertificateRow(
     row: typeof seafarerCertificates.$inferSelect,
   ): SeafarerCertificateDto {
@@ -1935,6 +2395,7 @@ export class VaultService {
       issueDate: row.issueDate ? String(row.issueDate).slice(0, 10) : null,
       expiryDate: row.expiryDate ? String(row.expiryDate).slice(0, 10) : null,
       privateFileKey: row.privateFileKey ?? null,
+      fileSizeBytes: row.fileSizeBytes ?? null,
       verifyStatus: row.verifyStatus,
       rejectionReason: row.rejectionReason ?? null,
       version: row.version,

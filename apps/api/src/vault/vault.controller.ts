@@ -10,10 +10,14 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  BatchCertificateOcrDraftInput,
+  BatchCertificateOcrDraftSchema,
   ExtractCvDocumentInput,
   ExtractCvDocumentSchema,
   SeaServiceLogInput,
   SeaServiceLogInputSchema,
+  SignOffVoyageInput,
+  SignOffVoyageSchema,
   UpsertCertificateInput,
   UpsertCertificateSchema,
   VaultSyncBatchInput,
@@ -38,7 +42,7 @@ export class VaultController {
   constructor(private readonly vaultService: VaultService) {}
 
   // =========================================================================
-  // Certificates
+  // Certificates & Batch OCR Draft Queue
   // =========================================================================
 
   @Get('certificates')
@@ -52,6 +56,15 @@ export class VaultController {
     @Body(new ZodValidationPipe(UpsertCertificateSchema)) body: UpsertCertificateInput,
   ) {
     return this.vaultService.createCertificate(user.sub, body);
+  }
+
+  @Post('certificates/ocr-draft')
+  @HttpCode(200)
+  extractBatchCertificateDrafts(
+    @CurrentUser() user: JwtUserPayload,
+    @Body(new ZodValidationPipe(BatchCertificateOcrDraftSchema)) body: BatchCertificateOcrDraftInput,
+  ) {
+    return this.vaultService.extractBatchCertificateDrafts(user.sub, body);
   }
 
   @Put('certificates/:id')
@@ -72,7 +85,7 @@ export class VaultController {
   }
 
   // =========================================================================
-  // Sea Services
+  // Sea Services & Active Voyage Sign-Off
   // =========================================================================
 
   @Get('sea-services')
@@ -103,6 +116,16 @@ export class VaultController {
     @Param('id') id: string,
   ) {
     return this.vaultService.deleteSeaService(user.sub, id);
+  }
+
+  @Post('voyages/:id/sign-off')
+  @HttpCode(200)
+  signOffVoyage(
+    @CurrentUser() user: JwtUserPayload,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(SignOffVoyageSchema)) body: SignOffVoyageInput,
+  ) {
+    return this.vaultService.signOffVoyage(user.sub, id, body);
   }
 
   // =========================================================================

@@ -1328,6 +1328,19 @@ export function localizeMatchWarnings(
     warnings.push(map[lang]);
   }
 
+  if ((matchResult.needsVerificationCertCodes?.length ?? 0) > 0) {
+    const list = matchResult.needsVerificationCertCodes ?? [];
+    const count = list.length;
+    const codes = list.join(', ');
+    const map: Record<NonViLanguage, string> = {
+      en: `${count} generic certificate(s) require GT/kW tier verification: ${codes}.`,
+      zh: `有 ${count} 项通用适任证书需核验吨位/功率等级限制：${codes}。`,
+      ja: `${count} 件の汎用海技免状についてトン数・出力限定の追加確認が必要です (${codes})。`,
+      ko: `${count}건의 범용 해기면허에 대해 톤수/출력 등급 추가 확인이 필요합니다 (${codes}).`,
+    };
+    warnings.push(map[lang]);
+  }
+
   if (matchResult.expiringCertCodes.length > 0) {
     const count = matchResult.expiringCertCodes.length;
     const codes = matchResult.expiringCertCodes.join(', ');
@@ -1350,15 +1363,15 @@ export function localizeMatchWarnings(
     warnings.push(map[lang]);
   } else if (matchResult.experienceScore < 20) {
     const map: Record<NonViLanguage, string> = {
-      en: 'Sea service experience on equivalent vessel type is below the full requirement.',
-      zh: '同等船型海上资历尚未达到全部要求月数。',
-      ja: '同等船種での乗船経験月数が基準を下回っています。',
-      ko: '동급 선종 승선 경력이 기준 개월 수에 미달합니다.',
+      en: 'Rank-specific or vessel-type sea service experience is below the full requirement.',
+      zh: '同职务或同船型海上资历尚未达到全部要求月数。',
+      ja: '該当職位または同等船種での乗船経験月数が基準を下回っています。',
+      ko: '해당 직책 또는 동급 선종 승선 경력이 기준 개월 수에 미달합니다.',
     };
     warnings.push(map[lang]);
   }
 
-  if (matchResult.availabilityScore === 5) {
+  if (matchResult.availabilityScore > 0 && matchResult.availabilityScore <= 2) {
     const map: Record<NonViLanguage, string> = {
       en: 'Ready-to-join date is more than 14 days after the estimated sign-on date.',
       zh: '可登船日期晚于预计登船日期超过14天。',
@@ -1366,12 +1379,20 @@ export function localizeMatchWarnings(
       ko: '승선 가능일이 예정 승선일보다 14일 이상 늦습니다.',
     };
     warnings.push(map[lang]);
+  } else if (matchResult.availabilityScore > 2 && matchResult.availabilityScore < 10) {
+    const map: Record<NonViLanguage, string> = {
+      en: 'Ready-to-join date is slightly later than the estimated sign-on schedule.',
+      zh: '可登船日期略晚于预计换班登船时间，需协商衔接。',
+      ja: '乗船可能日が予定乗船日よりやや遅いため日程調整が必要です。',
+      ko: '승선 가능일이 예정 교대일보다 다소 늦어 일정 조율이 필요합니다.',
+    };
+    warnings.push(map[lang]);
   } else if (matchResult.availabilityScore === 0) {
     const map: Record<NonViLanguage, string> = {
-      en: 'Profile has "Ready to Join" availability turned off.',
-      zh: '简历当前关闭了"可随时登船"状态。',
-      ja: 'プロフィールの「乗船可能」ステータスがオフになっています。',
-      ko: '프로필의 "승선 가능" 상태가 꺼져 있습니다.',
+      en: 'Profile has "Ready to Join" availability turned off (or exceeds urgent relief window).',
+      zh: '简历当前关闭了"可随时登船"状态（或超出紧急换班窗口）。',
+      ja: 'プロフィールの「乗船可能」ステータスがオフ（または緊急交代期限超過）です。',
+      ko: '프로필의 "승선 가능" 상태가 꺼져 있거나 긴급 교대 기한을 초과했습니다.',
     };
     warnings.push(map[lang]);
   }

@@ -18,8 +18,6 @@ import {
   Checkbox,
   Chip,
   clean,
-  color,
-  elevation,
   Field,
   Icon,
   IconButton,
@@ -31,6 +29,8 @@ import {
   T,
   Tap,
   useCopy,
+  useTheme,
+  type ColorPalette,
 } from '../../ui';
 import { countFilters, DWT_BANDS, EMPTY_FILTERS, type JobFilters } from './filters';
 
@@ -60,6 +60,8 @@ export function SearchPanel(p: SearchPanelProps) {
   const desktop = winWidth >= bp.desktop;
   const compact = winWidth < bp.compact;
   const { language, dict, extra } = useI18n();
+  const { color, elevation } = useTheme();
+  const styles = useSearchPanelStyles(color);
   const labels = getCompactFilterLabels(language);
   const c = useCopy();
   const j = dict.jobBoard;
@@ -288,9 +290,16 @@ export function SearchPanel(p: SearchPanelProps) {
           onPress={() => routeToggle('DOMESTIC_VRSB')}
         />
         <Chip
-          label={j.quickAcceptsNew}
-          selected={f.acceptsNewOnly}
-          onPress={() => p.onFilters({ acceptsNewOnly: !f.acceptsNewOnly })}
+          testID="filter-chip-cadet"
+          label={language === 'vi' ? 'Nhận Thực tập (Cadet)' : 'Accepts Cadet'}
+          selected={f.acceptsCadetOnly}
+          onPress={() => p.onFilters({ acceptsCadetOnly: !f.acceptsCadetOnly })}
+        />
+        <Chip
+          testID="filter-chip-first-in-rank"
+          label={language === 'vi' ? 'Nhận Mới lên chức' : 'First-in-Rank OK'}
+          selected={f.acceptsFirstInRankOnly}
+          onPress={() => p.onFilters({ acceptsFirstInRankOnly: !f.acceptsFirstInRankOnly })}
         />
         {!advancedOpen &&
           activeChips.map((chip) => (
@@ -375,6 +384,8 @@ function SuggestRow({
   label: string;
   onPress: () => void;
 }) {
+  const { color } = useTheme();
+  const styles = useSearchPanelStyles(color);
   return (
     <Tap onPress={onPress} style={({ hovered }) => [styles.suggestRow, hovered && { backgroundColor: color.sunken }]}>
       <Icon name={icon} size={15} tone="inkMuted" />
@@ -385,62 +396,68 @@ function SuggestRow({
   );
 }
 
-const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minWidth: 0,
-    maxWidth: '100%',
-    backgroundColor: color.surface,
-    borderWidth: 1,
-    borderColor: color.lineStrong,
-    borderRadius: radius.lg,
-  },
-  segment: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minWidth: 0,
-    gap: 10,
-    minHeight: 54,
-    paddingLeft: 16,
-    paddingRight: 8,
-  },
-  vRule: { width: 1, height: 28, backgroundColor: color.line },
-  hRule: { height: 1, backgroundColor: color.line },
-  suggest: {
-    position: 'absolute',
-    top: '100%',
-    marginTop: 4,
-    left: 0,
-    right: 0,
-    zIndex: 30,
-    backgroundColor: color.surface,
-    borderWidth: 1,
-    borderColor: color.line,
-    borderRadius: radius.lg,
-    padding: space.sm,
-    gap: space.sm,
-  },
-  suggestRow: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 40,
-    paddingHorizontal: 10,
-    borderRadius: radius.md,
-  },
-  advanced: {
-    gap: space.lg,
-    minWidth: 0,
-    maxWidth: '100%',
-    padding: space.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: color.line,
-    backgroundColor: color.surface,
-    zIndex: -2,
-  },
-  advField: { flexGrow: 1, flexShrink: 1, flexBasis: 190, minWidth: 0 },
-});
+function useSearchPanelStyles(color: ColorPalette) {
+  return useMemo(
+    () =>
+      StyleSheet.create({
+        bar: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          minWidth: 0,
+          maxWidth: '100%',
+          backgroundColor: color.surface,
+          borderWidth: 1,
+          borderColor: color.lineStrong,
+          borderRadius: radius.lg,
+        },
+        segment: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          minWidth: 0,
+          gap: 10,
+          minHeight: 54,
+          paddingLeft: 16,
+          paddingRight: 8,
+        },
+        vRule: { width: 1, height: 28, backgroundColor: color.line },
+        hRule: { height: 1, backgroundColor: color.line },
+        suggest: {
+          position: 'absolute',
+          top: '100%',
+          marginTop: 4,
+          left: 0,
+          right: 0,
+          zIndex: 30,
+          backgroundColor: color.surface,
+          borderWidth: 1,
+          borderColor: color.line,
+          borderRadius: radius.lg,
+          padding: space.sm,
+          gap: space.sm,
+        },
+        suggestRow: {
+          flex: 1,
+          minWidth: 0,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          minHeight: 40,
+          paddingHorizontal: 10,
+          borderRadius: radius.md,
+        },
+        advanced: {
+          gap: space.lg,
+          minWidth: 0,
+          maxWidth: '100%',
+          padding: space.lg,
+          borderRadius: radius.lg,
+          borderWidth: 1,
+          borderColor: color.line,
+          backgroundColor: color.surface,
+          zIndex: -2,
+        },
+        advField: { flexGrow: 1, flexShrink: 1, flexBasis: 190, minWidth: 0 },
+      }),
+    [color],
+  );
+}

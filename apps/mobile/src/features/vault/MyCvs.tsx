@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   calculateProfileCompleteness,
+  computeSeafarerRhythmSummary,
   CV_LAYOUT_DEFINITIONS,
   formatMaritimeSalary,
   getRankName,
@@ -15,13 +16,13 @@ import type { SeafarerTalentDto } from '@crewlink/shared-types';
 import { apiRequest } from '../../services/api-client';
 import { useI18n } from '../../store/language.store';
 import { useSeafarerStore } from '../../store/seafarer.store';
+import type { ThemePalette } from '../../store/theme.store';
 import {
   Badge,
   bp,
   Button,
   Card,
   clean,
-  color,
   Dialog,
   Divider,
   Empty,
@@ -32,11 +33,13 @@ import {
   radius,
   Row,
   SectionTitle,
+  Segmented,
   space,
   Switch,
   T,
   Tap,
   useCopy,
+  useTheme,
 } from '../../ui';
 import { CvPreview } from '../cv/CvPreview';
 import { printCv } from '../cv/exportCv';
@@ -64,6 +67,8 @@ export function MyCvs({
   onImport: () => void;
 }) {
   const wide = useWindowDimensions().width >= bp.desktop;
+  const { color } = useTheme();
+  const styles = useMemo(() => createStyles(color), [color]);
   const { language, cvDict, fmt, langOption } = useI18n();
   const st = cvDict.studio;
   const c = useCopy();
@@ -185,7 +190,7 @@ export function MyCvs({
         )}
       </View>
 
-      <View style={wide ? { width: 330 } : { width: '100%' }}>
+      <View style={wide ? { width: 340 } : { width: '100%' }}>
         <ProfileCard onNotice={onNotice} />
       </View>
 
@@ -217,14 +222,26 @@ export function MyCvs({
 
 function ProfileCard({ onNotice }: { onNotice: (text: string) => void }) {
   const s = useSeafarerStore();
+  const { color } = useTheme();
   const queryClient = useQueryClient();
-  const { language, dict, extra, cvDict, fmt } = useI18n();
-  const st = cvDict.studio;
+  const { language, dict, extra, fmt } = useI18n();
+  const isVi = language === 'vi';
   const c = useCopy();
   const [editing, setEditing] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);
   const seaMonths = s.seaServices.reduce((sum, v) => sum + v.monthsServed, 0);
   const primary = s.savedCvs.find((d) => d.isDefaultForApply) ?? s.savedCvs[0] ?? null;
+
+  const rhythm = useMemo(
+    () =>
+      computeSeafarerRhythmSummary({
+        seaStatus: s.seaStatus,
+        isAvailable: s.isAvailable,
+        estimatedSignOffDate: s.estimatedSignOffDate || null,
+        readyToJoinDate: s.readyToJoinDate || null,
+      }),
+    [s.estimatedSignOffDate, s.isAvailable, s.readyToJoinDate, s.seaStatus],
+  );
 
   const completeness = calculateProfileCompleteness({
     fullName: s.fullName,
@@ -291,6 +308,38 @@ function ProfileCard({ onNotice }: { onNotice: (text: string) => void }) {
         <T variant="h2">{fullName || c('profileInfo')}</T>
         <T variant="small" tone="inkSoft">
           {`${rankCode ? getRankName(rankCode, language, { withShortCode: true }) : c('pickRank')} • ${fmt(dict.vault.monthsTag, { months: seaMonths })}`}
+        </T>
+      </View>
+
+      <View
+        testID="profile-sea-rhythm-box"
+        style={{
+          padding: space.sm,
+          borderRadius: radius.md,
+          backgroundColor: color.sunken,
+          borderWidth: 1,
+          borderColor: color.line,
+          gap: space.xs,
+        }}
+      >
+        <T variant="tiny" weight={600} tone="inkSoft">
+          {isVi ? 'Nhịp nghề biển hiện tại:' : 'Current sea rhythm:'}
+        </T>
+        <Segmented
+          value={rhythm.seaStatus}
+          onChange={(nextStatus) =>
+            s.updateProfile({
+              seaStatus: nextStatus as 'ONBOARD' | 'SHORE_LEAVE' | 'READY_TO_JOIN',
+            })
+          }
+          items={[
+            { key: 'ONBOARD', label: isVi ? 'Đi tàu' : 'Onboard' },
+            { key: 'SHORE_LEAVE', label: isVi ? 'Nghỉ bờ' : 'Shore' },
+            { key: 'READY_TO_JOIN', label: isVi ? 'Sẵn sàng' : 'Ready' },
+          ]}
+        />
+        <T variant="tiny" tone="inkMuted">
+          {rhythm.timelineTextVi}
         </T>
       </View>
 
@@ -366,18 +415,20 @@ function ProfileCard({ onNotice }: { onNotice: (text: string) => void }) {
   );
 }
 
-const styles = StyleSheet.create({
-  cv: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 260,
-    minWidth: 0,
-    maxWidth: 380,
-    backgroundColor: color.surface,
-    borderWidth: 1,
-    borderColor: color.line,
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-  },
-  thumb: { padding: space.md, paddingBottom: 0, backgroundColor: color.sunken },
-});
+const createStyles = (color: ThemePalette) =>
+  StyleSheet.create({
+    cv: {
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 260,
+      minWidth: 0,
+      maxWidth: 380,
+      backgroundColor: color.surface,
+      borderWidth: 1,
+      borderColor: color.line,
+      borderRadius: radius.lg,
+      overflow: 'hidden',
+    },
+    thumb: { padding: space.md, paddingBottom: 0, backgroundColor: color.sunken },
+  });
+

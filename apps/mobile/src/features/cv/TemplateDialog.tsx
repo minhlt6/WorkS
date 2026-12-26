@@ -19,7 +19,7 @@ import {
 } from '@crewlink/maritime-constants';
 import { useI18n } from '../../store/language.store';
 import { useSeafarerStore } from '../../store/seafarer.store';
-import { bp, Button, Checkbox, Chip, clean, color, Dialog, radius, Row, space, T, Tap, useCopy, sentenceCase } from '../../ui';
+import { bp, Button, Checkbox, Chip, clean, Dialog, radius, Row, sentenceCase, space, T, Tap, useCopy, useTheme } from '../../ui';
 import { blankSectionFromPreset, newId } from './blankSection';
 import { CvPreview } from './CvPreview';
 import { DesignControls, type CvDesign } from './DesignControls';
@@ -56,12 +56,30 @@ export function TemplateDialog({
 }) {
   const wide = useWindowDimensions().width >= bp.desktop;
   const { language, cvDict } = useI18n();
+  const { color } = useTheme();
   const c = useCopy();
   const g = cvDict.galleryModal;
   const s = useSeafarerStore();
   const [category, setCategory] = useState<CvLayoutCategory>('ALL');
   const [option, setOption] = useState<CvLayoutOption | null>(null);
   const [setup, setSetup] = useState<Setup>(() => setupOf(CV_LAYOUT_OPTIONS[0]!));
+
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        option: {
+          flexGrow: 1,
+          flexBasis: 270,
+          gap: 6,
+          padding: space.lg,
+          borderWidth: 1,
+          borderColor: color.line,
+          borderRadius: radius.lg,
+          justifyContent: 'flex-start',
+        },
+      }),
+    [color.line],
+  );
 
   const open = (o: CvLayoutOption) => {
     setOption(o);
@@ -221,16 +239,3 @@ export function TemplateDialog({
     </Dialog>
   );
 }
-
-const styles = StyleSheet.create({
-  option: {
-    flexGrow: 1,
-    flexBasis: 270,
-    gap: 6,
-    padding: space.lg,
-    borderWidth: 1,
-    borderColor: color.line,
-    borderRadius: radius.lg,
-    justifyContent: 'flex-start',
-  },
-});
