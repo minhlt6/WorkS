@@ -166,8 +166,14 @@ export interface MaritimeJobListingDto {
   createdAt: string;
 }
 
+/** Tin tuyển dụng liên quan kèm lý do (chức danh, loại tàu, công ty...) và điểm xếp hạng. */
+export interface RelatedJobListingDto extends MaritimeJobListingDto {
+  relatedScore?: number;
+  relatedReasons?: import('@crewlink/maritime-constants').RelatedJobReasonCode[];
+}
+
 export interface MaritimeJobDetailDto extends MaritimeJobListingDto {
-  similarJobs: MaritimeJobListingDto[];
+  similarJobs: RelatedJobListingDto[];
 }
 
 export interface MarketplaceStatsDto {

@@ -26,6 +26,8 @@ import {
   type MaritimePortDefinition,
   type MaritimeRankDefinition,
   type QualificationMatchResult,
+  rankRelatedJobs,
+  type RelatedJobComparable,
   resolveLocationForPort,
   type SeafarerCvDocument,
   SUPPORTED_LANGUAGES,
@@ -621,7 +623,9 @@ export class MarketplaceService {
       // Non-blocking: view tracking must never disrupt job detail loading
     }
 
-    const similarRows = await this.db
+    // Công việc liên quan: lấy tối đa 40 ứng viên trùng chức danh / bộ phận / loại tàu / công ty
+    // (đều có Index), rồi chấm điểm & gắn lý do bằng thuật toán chung `rankRelatedJobs`.
+    const candidateRows = await this.db
       .select({
         job: jobPosts,
         company: companies,
@@ -635,17 +639,48 @@ export class MarketplaceService {
           eq(jobPosts.status, 'ACTIVE'),
           ne(jobPosts.id, foundRow.job.id),
           or(
+            eq(jobPosts.rankCode, foundRow.job.rankCode),
             eq(jobPosts.department, foundRow.job.department),
             eq(jobPosts.vesselTypeCode, foundRow.job.vesselTypeCode),
+            eq(jobPosts.companyId, foundRow.job.companyId),
           ),
         ),
       )
       .orderBy(desc(jobPosts.isUrgent), desc(jobPosts.createdAt))
-      .limit(3);
+      .limit(40);
+
+    const toComparable = (j: typeof jobPosts.$inferSelect): RelatedJobComparable => ({
+      id: j.id,
+      rankCode: j.rankCode,
+      department: j.department,
+      vesselTypeCode: j.vesselTypeCode,
+      companyId: j.companyId,
+      vesselId: j.vesselId,
+      routeScope: j.routeScope,
+      joiningPortCode: j.joiningPortCode,
+      salaryMin: j.salaryMin,
+      salaryMax: j.salaryMax,
+      currency: j.currency,
+      estimatedSignOnDate: j.estimatedSignOnDate
+        ? String(j.estimatedSignOnDate).slice(0, 10)
+        : null,
+      isUrgent: j.isUrgent,
+    });
+
+    const rankedRelated = rankRelatedJobs(
+      toComparable(foundRow.job),
+      candidateRows,
+      (r) => toComparable(r.job),
+    );
+    const similarRows = rankedRelated.map((r) => r.item);
 
     const hydrated = await this.hydrateJobsFromRows([foundRow, ...similarRows], true);
     const mainJob = hydrated[0]!;
-    const similarJobs = hydrated.slice(1);
+    const similarJobs = hydrated.slice(1).map((dto, idx) => ({
+      ...dto,
+      relatedScore: rankedRelated[idx]?.score ?? 0,
+      relatedReasons: rankedRelated[idx]?.reasons ?? [],
+    }));
 
     return {
       ...mainJob,

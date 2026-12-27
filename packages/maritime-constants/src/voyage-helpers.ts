@@ -186,7 +186,7 @@ export function buildFamilyVoyageCardText(input: FamilyVoyageCardInput): string 
 }
 
 // ============================================================================
-// 3. Tra cứu IMO / Equasis / Tokyo MoU / ITF & Checklist 4 Điểm Kiểm Tra Tàu
+// 3. Tra cứu IMO / Equasis / Tokyo MoU / ITF & Gợi ý tham khảo khi tự tra cứu tàu (không phải bước bắt buộc)
 // ============================================================================
 
 export interface VesselInspectionCheckItem {
@@ -200,25 +200,25 @@ export const VESSEL_PREJOINING_CHECKLIST: readonly VesselInspectionCheckItem[] =
     id: 'psc_detention',
     titleVi: 'Lịch sử kiểm tra & lưu giữ PSC (Equasis / Tokyo MoU)',
     guidanceVi:
-      'Kiểm tra xem tàu có bị lưu giữ (Detention) lặp lại trong 24 tháng gần nhất vì lỗi an toàn cứu sinh, phòng cháy hay điều kiện sinh hoạt MLC không.',
+      'Xem tàu có bị lưu giữ (Detention) lặp lại trong khoảng 24 tháng gần đây vì lỗi an toàn, phòng cháy hay điều kiện sinh hoạt hay không.',
   },
   {
     id: 'pi_club',
     titleVi: 'Hội Bảo hiểm Trách nhiệm Chủ tàu (P&I Club)',
     guidanceVi:
-      'Xác nhận tàu có bảo hiểm P&I còn hiệu lực (theo MLC 2006 A2.5.2 & A4.2) để bảo đảm chi phí y tế và hồi hương thuyền viên.',
+      'Có thể hỏi công ty về hội bảo hiểm P&I của tàu — đây là bảo hiểm chi trả chi phí y tế và hồi hương cho thuyền viên theo MLC 2006.',
   },
   {
     id: 'itf_wages',
     titleVi: 'Lịch sử tranh chấp lương & Thỏa ước ITF',
     guidanceVi:
-      'Tra tên tàu hoặc số IMO trên ITF Lookup để chắc chắn tàu không nằm trong danh sách nợ lương hoặc bỏ rơi thuyền viên.',
+      'Tra tên tàu hoặc số IMO trên ITF để xem tàu có từng được ghi nhận nợ lương hoặc bỏ rơi thuyền viên hay không.',
   },
   {
     id: 'flag_convenience',
     titleVi: 'Quốc tịch tàu (Flag State) & Giấy công nhận bằng (COR/Endorsement)',
     guidanceVi:
-      'Kiểm tra cờ tàu (Panama, Liberia, Marshall Is., Việt Nam...) và xác nhận công ty đài thọ 100% lệ phí làm Flag Endorsement trước khi bay.',
+      'Biết cờ tàu (Panama, Liberia, Marshall Is., Việt Nam...) để hỏi công ty về giấy công nhận bằng cần làm và ai chi trả lệ phí trước khi bay.',
   },
 ] as const;
 

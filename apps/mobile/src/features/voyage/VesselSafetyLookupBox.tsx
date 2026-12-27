@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import {
   buildVesselLookupResources,
@@ -6,46 +6,7 @@ import {
 } from '@crewlink/maritime-constants';
 import type { VesselSpecDto } from '@crewlink/shared-types';
 import { useI18n } from '../../store/language.store';
-import {
-  Badge,
-  Button,
-  Checkbox,
-  Icon,
-  Notice,
-  radius,
-  Row,
-  space,
-  T,
-  useTheme,
-} from '../../ui';
-
-function checklistStorageKey(scopeKey: string): string {
-  return `crewlink_vessel_checklist_v1_${scopeKey}`;
-}
-
-function loadCheckedIds(scopeKey: string): string[] {
-  if (Platform.OS === 'web') {
-    try {
-      const raw = globalThis.localStorage?.getItem(checklistStorageKey(scopeKey));
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as string[]) : [];
-    } catch {
-      return [];
-    }
-  }
-  return [];
-}
-
-function saveCheckedIds(scopeKey: string, ids: string[]): void {
-  if (Platform.OS === 'web') {
-    try {
-      globalThis.localStorage?.setItem(checklistStorageKey(scopeKey), JSON.stringify(ids));
-    } catch {
-      // Ignore storage error
-    }
-  }
-}
+import { Badge, Button, Icon, Notice, radius, Row, space, T, Tap, useTheme } from '../../ui';
 
 async function copyImoText(value: string): Promise<boolean> {
   try {
@@ -82,13 +43,18 @@ function openExternalUrl(url: string) {
   }
 }
 
+/**
+ * Khối "Tự tra cứu thông tin tàu" — CHỈ MANG TÍNH THAM KHẢO.
+ * CrewLink VN không ký hợp đồng thay thuyền viên và không yêu cầu hoàn thành bước nào ở đây;
+ * hợp đồng lao động (SEA) luôn được ký trực tiếp giữa thuyền viên và chủ tàu / công ty cung ứng.
+ */
 export function VesselSafetyLookupBox({
-  scopeKey,
   vessel,
   hideVesselName,
   isOfferStageDisclosure = false,
 }: {
-  scopeKey: string;
+  /** Giữ lại để tương thích nơi gọi cũ; không còn lưu trạng thái tích chọn. */
+  scopeKey?: string;
   vessel: VesselSpecDto | null;
   hideVesselName?: boolean;
   isOfferStageDisclosure?: boolean;
@@ -97,25 +63,13 @@ export function VesselSafetyLookupBox({
   const { color } = useTheme();
   const isVi = language === 'vi';
 
-  const [checkedIds, setCheckedIds] = useState<string[]>(() => loadCheckedIds(scopeKey));
+  const [tipsOpen, setTipsOpen] = useState(false);
   const [copiedMsg, setCopiedMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    setCheckedIds(loadCheckedIds(scopeKey));
-  }, [scopeKey]);
 
   const resources = useMemo(
     () => buildVesselLookupResources(vessel?.imoOrVrNumber, vessel?.name),
     [vessel?.imoOrVrNumber, vessel?.name],
   );
-
-  const toggleCheck = (id: string) => {
-    setCheckedIds((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      saveCheckedIds(scopeKey, next);
-      return next;
-    });
-  };
 
   const copyIdentifier = async (andOpenUrl?: string) => {
     const target = resources.cleanImoDigits ?? (resources.cleanIdentifier || vessel?.name || '');
@@ -123,8 +77,8 @@ export function VesselSafetyLookupBox({
       await copyImoText(target);
       setCopiedMsg(
         isVi
-          ? `Đã sao chép "${target}" vào bộ nhớ tạm — dán ngay vào ô tìm kiếm để kiểm tra lịch sử tàu!`
-          : `Copied "${target}" to clipboard — paste directly into the lookup search box!`,
+          ? `Đã sao chép "${target}" — dán vào ô tìm kiếm của trang tra cứu.`
+          : `Copied "${target}" — paste it into the lookup search box.`,
       );
     }
     if (andOpenUrl) {
@@ -140,45 +94,37 @@ export function VesselSafetyLookupBox({
         borderRadius: radius.lg,
         backgroundColor: color.sunken,
         borderWidth: 1,
-        borderColor: isOfferStageDisclosure ? color.ok : color.shoalLine,
+        borderColor: color.line,
         gap: space.md,
       }}
     >
       <Row wrap gap={space.sm} style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Row gap={space.sm} style={{ flex: 1, minWidth: 200 }}>
-          <Icon name="shield" size={18} tone={isOfferStageDisclosure ? 'ok' : 'primary'} />
+          <Icon name="info" size={17} tone="inkSoft" />
           <T variant="h3">
             {isOfferStageDisclosure
               ? isVi
-                ? 'Danh tính Tàu đã Mở khóa Chính thức trước khi nhận Offer'
-                : 'Mandatory Vessel Disclosure Unlocked for Offer Review'
+                ? 'Thông tin tàu công ty đã công bố trong Offer'
+                : 'Vessel identity disclosed in this Offer'
               : isVi
-                ? 'Kiểm chứng An toàn Tàu (Equasis / Tokyo MoU / ITF)'
-                : 'Vessel Safety & PSC Verification (Equasis / Tokyo MoU / ITF)'}
+                ? 'Tự tra cứu thông tin tàu'
+                : 'Look up this vessel yourself'}
           </T>
         </Row>
-        <Badge
-          tone={checkedIds.length === VESSEL_PREJOINING_CHECKLIST.length ? 'ok' : 'primary'}
-          label={
-            isVi
-              ? `Đã rà ${checkedIds.length}/${VESSEL_PREJOINING_CHECKLIST.length} mục`
-              : `${checkedIds.length}/${VESSEL_PREJOINING_CHECKLIST.length} checked`
-          }
-        />
+        <Badge tone="neutral" label={isVi ? 'Tham khảo' : 'For reference'} />
       </Row>
 
+      <T variant="small" tone="inkSoft">
+        {isVi
+          ? 'Các liên kết dưới đây giúp bạn tự xem lịch sử tàu trên các nguồn công khai bên ngoài. CrewLink VN không ký hợp đồng thay bạn — hợp đồng thuyền viên (SEA) được ký trực tiếp với chủ tàu / công ty cung ứng.'
+          : 'These links let you check the vessel on independent public sources. CrewLink VN never signs contracts on your behalf — the Seafarer Employment Agreement (SEA) is signed directly with the shipowner / manning agency.'}
+      </T>
+
       {!vessel && hideVesselName ? (
-        <Notice
-          tone="sand"
-          title={
-            isVi
-              ? 'Công bố danh tính tàu theo giai đoạn (Staged Vessel Disclosure)'
-              : 'Staged Vessel Identity Disclosure'
-          }
-        >
+        <Notice tone="sand">
           {isVi
-            ? 'Chủ tàu tạm ẩn tên tàu ngoài sàn công khai để bảo mật hợp đồng thuê tàu thương mại. CrewLink VN BẮT BUỘC doanh nghiệp mở khóa Tên tàu thật + Số IMO/VR tại bước gửi Offer để bạn tự kiểm tra PSC/ITF trước khi đồng ý nhận tàu.'
-            : 'Vessel name is masked publicly for charter privacy. CrewLink VN strictly requires disclosing real Vessel Name & IMO/VR before you accept any Offer.'}
+            ? 'Chủ tàu đang tạm ẩn tên tàu ngoài sàn công khai. Tên tàu và số IMO/VR sẽ được công bố khi công ty gửi Offer để bạn tự tra cứu trước khi trả lời.'
+            : 'The vessel name is hidden publicly. Its name and IMO/VR will be disclosed when the company sends an Offer, so you can check it before replying.'}
         </Notice>
       ) : vessel ? (
         <View style={{ gap: space.sm }}>
@@ -195,16 +141,16 @@ export function VesselSafetyLookupBox({
             <Row wrap gap={space.sm} style={{ justifyContent: 'space-between' }}>
               <T variant="strong">{`${vessel.name}${vessel.imoOrVrNumber ? ` • ${vessel.imoOrVrNumber}` : ''}`}</T>
               {resources.cleanImoDigits ? (
-                <Badge tone="ok" label={`IMO ${resources.cleanImoDigits}`} />
-              ) : vessel.imoOrVrNumber ? (
-                <Badge tone="primary" label={vessel.imoOrVrNumber} />
+                <Badge tone="primary" label={`IMO ${resources.cleanImoDigits}`} />
               ) : null}
             </Row>
             <T variant="small" tone="inkSoft">
               {[
                 vessel.flagState ? `${isVi ? 'Cờ' : 'Flag'}: ${vessel.flagState}` : null,
                 vessel.dwt > 0 ? `${vessel.dwt.toLocaleString('en-US')} DWT` : null,
-                vessel.engineKw > 0 ? `${vessel.mainEngineMake} (${vessel.engineKw.toLocaleString('en-US')} kW)` : null,
+                vessel.engineKw > 0
+                  ? `${vessel.mainEngineMake} (${vessel.engineKw.toLocaleString('en-US')} kW)`
+                  : null,
                 vessel.buildYear ? `${isVi ? 'Đóng năm' : 'Built'} ${vessel.buildYear}` : null,
               ]
                 .filter(Boolean)
@@ -218,7 +164,7 @@ export function VesselSafetyLookupBox({
             <Button
               testID="copy-imo-btn"
               size="sm"
-              kind="primary"
+              kind="secondary"
               icon="copy"
               label={
                 resources.cleanImoDigits
@@ -234,48 +180,70 @@ export function VesselSafetyLookupBox({
             <Button
               testID="open-equasis-btn"
               size="sm"
-              kind="secondary"
+              kind="ghost"
               icon="external-link"
-              label={isVi ? 'Sao chép IMO → Mở Equasis' : 'Copy IMO → Equasis'}
+              label="Equasis"
               onPress={() => void copyIdentifier(resources.equasisUrl)}
             />
             <Button
               testID="open-tokyo-mou-btn"
               size="sm"
-              kind="secondary"
+              kind="ghost"
               icon="external-link"
-              label={isVi ? 'Tra cứu PSC Tokyo MoU' : 'Tokyo MoU PSC'}
+              label="Tokyo MoU (PSC)"
               onPress={() => void copyIdentifier(resources.tokyoMouUrl)}
             />
             <Button
               testID="open-itf-lookup-btn"
               size="sm"
-              kind="secondary"
+              kind="ghost"
               icon="external-link"
-              label={isVi ? 'Tra cứu ITF / MLC' : 'ITF Lookup'}
+              label="ITF"
               onPress={() => void copyIdentifier(resources.itfLookupUrl)}
             />
           </Row>
         </View>
       ) : null}
 
-      <View style={{ gap: 4 }}>
-        <T variant="label" tone="inkSoft">
-          {isVi
-            ? 'Checklist 4 điểm thuyền viên nên tự rà soát trước khi ký hợp đồng (SEA):'
-            : '4-Point Seafarer Pre-Signing Vessel Checklist:'}
-        </T>
-        {VESSEL_PREJOINING_CHECKLIST.map((item) => (
-          <View key={item.id} style={{ gap: 2 }}>
-            <Checkbox
-              testID={`vessel-check-${item.id}`}
-              checked={checkedIds.includes(item.id)}
-              onToggle={() => toggleCheck(item.id)}
-              label={`${item.titleVi} — ${item.guidanceVi}`}
-            />
-          </View>
-        ))}
-      </View>
+      <Tap
+        testID="vessel-lookup-tips-toggle"
+        accessibilityState={{ expanded: tipsOpen }}
+        onPress={() => setTipsOpen((v) => !v)}
+        style={{ alignSelf: 'flex-start' }}
+      >
+        <Row gap={6}>
+          <Icon name={tipsOpen ? 'chevron-up' : 'chevron-down'} size={15} tone="primary" />
+          <T variant="label" weight={600} tone="primary">
+            {tipsOpen
+              ? isVi
+                ? 'Ẩn gợi ý nên xem'
+                : 'Hide what to look for'
+              : isVi
+                ? 'Gợi ý những điểm nên xem khi tra cứu'
+                : 'What to look for when checking'}
+          </T>
+        </Row>
+      </Tap>
+
+      {tipsOpen && (
+        <View testID="vessel-lookup-tips" style={{ gap: space.sm }}>
+          {VESSEL_PREJOINING_CHECKLIST.map((item) => (
+            <Row key={item.id} gap={space.sm} style={{ alignItems: 'flex-start' }}>
+              <View style={{ paddingTop: 3 }}>
+                <Icon name="circle" size={8} tone="inkMuted" />
+              </View>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <T variant="small" weight={600}>
+                  {item.titleVi}
+                </T>
+                <T variant="small" tone="inkSoft">
+                  {item.guidanceVi}
+                </T>
+              </View>
+            </Row>
+          ))}
+        </View>
+      )}
     </View>
   );
 }

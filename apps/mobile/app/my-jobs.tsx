@@ -848,13 +848,18 @@ function ApplicationCard({
 
           {offer.status === 'PENDING' && (
             <View style={{ gap: space.sm, paddingTop: 4 }}>
+              <Notice tone="info">
+                {isVi
+                  ? 'Bấm "Đồng ý nhận chuyến" chỉ báo cho công ty biết bạn nhận lời mời với các điều kiện dự kiến ở trên. CrewLink VN không ký hợp đồng thay bạn — hợp đồng thuyền viên (SEA) sẽ được ký trực tiếp với công ty trước khi xuống tàu.'
+                  : 'Accepting only tells the company you agree to the proposed terms above. CrewLink VN never signs contracts on your behalf — the SEA is signed directly with the company before joining.'}
+              </Notice>
               <Checkbox
                 checked={offerReviewed}
                 onToggle={() => setOfferReviewed((v) => !v)}
                 label={
                   isVi
-                    ? 'Tôi đã kiểm tra danh tính tàu thật (Tên tàu & Số IMO/VR) cùng các điều khoản của phiên bản Offer này'
-                    : 'I have reviewed the disclosed vessel identity (Name & IMO/VR) and all terms of this Offer version'
+                    ? 'Tôi đã đọc tên tàu, số IMO/VR và các điều kiện của phiên bản Offer này'
+                    : 'I have read the vessel name, IMO/VR and the terms of this Offer version'
                 }
               />
               <Row wrap gap={space.sm}>

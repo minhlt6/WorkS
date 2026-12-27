@@ -11,4 +11,5 @@ export * from './privacy';
 export * from './legal';
 export * from './zalo-job-parser';
 export * from './voyage-helpers';
+export * from './related-jobs';
 export * from './i18n';

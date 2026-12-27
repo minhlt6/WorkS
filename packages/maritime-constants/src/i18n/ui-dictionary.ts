@@ -396,7 +396,7 @@ export const UI_DICTIONARIES: Record<AppLanguage, UiDictionary> = {
     jobDetail: {
       loadingText: 'Đang tải hồ sơ kỹ thuật tàu & yêu cầu chứng chỉ...',
       backToList: '← Quay lại danh sách tìm kiếm tàu',
-      similarHeading: 'Vị trí Tương tự Cùng Bộ phận / Đội tàu',
+      similarHeading: 'Công việc liên quan',
       urgentBadge: '⚡ THAY CA GẤP',
       salaryAndVictuallingLabel: 'Mức lương & Phụ cấp tiền ăn',
       mealAllowancePrefix: 'Ăn ca',
@@ -755,7 +755,7 @@ export const UI_DICTIONARIES: Record<AppLanguage, UiDictionary> = {
     jobDetail: {
       loadingText: 'Loading vessel specifications & STCW certificate requirements...',
       backToList: '← Back to Vessel Job Search',
-      similarHeading: 'Similar Vacancies in Same Department / Fleet',
+      similarHeading: 'Related jobs',
       urgentBadge: '⚡ URGENT JOINING',
       salaryAndVictuallingLabel: 'Monthly Wage & Victualling Allowance',
       mealAllowancePrefix: 'Victualling',
@@ -1111,7 +1111,7 @@ export const UI_DICTIONARIES: Record<AppLanguage, UiDictionary> = {
     jobDetail: {
       loadingText: '正在加载船舶技术参数与 STCW 证书要求...',
       backToList: '← 返回船舶职位列表',
-      similarHeading: '同部门 / 同船队相似职位',
+      similarHeading: '相关职位',
       urgentBadge: '⚡ 急招换班',
       salaryAndVictuallingLabel: '月薪与伙食津贴',
       mealAllowancePrefix: '伙食费',
@@ -1452,7 +1452,7 @@ export const UI_DICTIONARIES: Record<AppLanguage, UiDictionary> = {
     jobDetail: {
       loadingText: '船舶技術仕様およびSTCW必須証書を読み込み中...',
       backToList: '← 船舶求人一覧へ戻る',
-      similarHeading: '同部門・同船隊の類似求人',
+      similarHeading: '関連する求人',
       urgentBadge: '⚡ 緊急交代',
       salaryAndVictuallingLabel: '月給・食料手当',
       mealAllowancePrefix: '食料費',
@@ -1802,7 +1802,7 @@ export const UI_DICTIONARIES: Record<AppLanguage, UiDictionary> = {
     jobDetail: {
       loadingText: '선박 기술 제원 및 STCW 필수 증서 정보를 불러오는 중...',
       backToList: '← 선박 채용 목록으로 돌아가기',
-      similarHeading: '동일 부서 / 선대 유사 포지션',
+      similarHeading: '관련 채용',
       urgentBadge: '⚡ 긴급 교대',
       salaryAndVictuallingLabel: '월 급여 및 식비 수당',
       mealAllowancePrefix: '식비',

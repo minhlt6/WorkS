@@ -1,15 +1,37 @@
 import { useMemo } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { JobSearchResponseDto, MaritimeJobDetailDto } from '@crewlink/shared-types';
+import { rankRelatedJobs, type RelatedJobComparable } from '@crewlink/maritime-constants';
+import type {
+  JobSearchResponseDto,
+  MaritimeJobDetailDto,
+  MaritimeJobListingDto,
+} from '@crewlink/shared-types';
 import { JobDetail } from '../../src/features/jobs/JobDetail';
-import { JobRow } from '../../src/features/jobs/JobRow';
+import { RelatedJobsSection } from '../../src/features/jobs/RelatedJobsSection';
 import { useJobMatcher } from '../../src/features/jobs/useJobMatcher';
 import { Page } from '../../src/features/shell/Page';
 import { apiRequest } from '../../src/services/api-client';
 import { useI18n } from '../../src/store/language.store';
-import { Button, clean, Empty, Loading, space, T, useCopy } from '../../src/ui';
+import { Button, clean, Empty, Loading, useCopy } from '../../src/ui';
+
+function toComparable(j: MaritimeJobListingDto): RelatedJobComparable {
+  return {
+    id: j.id,
+    rankCode: j.rankCode,
+    department: j.department,
+    vesselTypeCode: j.vesselTypeCode,
+    companyId: j.company.id,
+    vesselId: j.vessel?.id ?? null,
+    routeScope: j.routeScope,
+    joiningPortCode: j.joiningPortCode,
+    salaryMin: j.salaryMin,
+    salaryMax: j.salaryMax,
+    currency: j.currency,
+    estimatedSignOnDate: j.estimatedSignOnDate,
+    isUrgent: j.isUrgent,
+  };
+}
 
 export default function JobDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -18,20 +40,24 @@ export default function JobDetailScreen() {
   const c = useCopy();
   const matchJob = useJobMatcher();
 
+  // Mở tức thì từ cache sàn việc làm; khu liên quan tạm tính bằng cùng thuật toán với Backend.
   const cachedFromBoard = useMemo<MaritimeJobDetailDto | undefined>(() => {
     if (!id) return undefined;
     const queries = queryClient.getQueriesData<JobSearchResponseDto>({
       queryKey: ['marketplace-jobs'],
     });
     for (const [, boardData] of queries) {
-      const found = boardData?.items?.find((item) => item.id === id);
+      const pool = boardData?.items ?? [];
+      const found = pool.find((item) => item.id === id);
       if (found) {
-        const similarJobs = (boardData?.items ?? [])
-          .filter((item) => item.id !== id && item.department === found.department)
-          .slice(0, 3);
+        const ranked = rankRelatedJobs(toComparable(found), pool, toComparable);
         return {
           ...found,
-          similarJobs,
+          similarJobs: ranked.map((r) => ({
+            ...r.item,
+            relatedScore: r.score,
+            relatedReasons: r.reasons,
+          })),
         };
       }
     }
@@ -60,19 +86,13 @@ export default function JobDetailScreen() {
       {job ? (
         <>
           <JobDetail key={job.id} job={job} match={matchJob(job)} />
-          {job.similarJobs.length > 0 && (
-            <View style={{ gap: space.md }}>
-              <T variant="h2">{dict.jobDetail.similarHeading}</T>
-              {job.similarJobs.map((sim) => (
-                <JobRow
-                  key={sim.id}
-                  job={sim}
-                  score={matchJob(sim)?.totalScore}
-                  onSelect={(next) => router.push(`/jobs/${next.id}` as never)}
-                />
-              ))}
-            </View>
-          )}
+          <RelatedJobsSection
+            baseJob={job}
+            related={job.similarJobs}
+            getMatchScore={(sim) => matchJob(sim)?.totalScore}
+            onSelect={(next) => router.push(`/jobs/${next.id}` as never)}
+            onBrowseAll={() => router.replace('/')}
+          />
         </>
       ) : isError ? (
         <Empty icon="alert-circle" title={c('resultsLoadError')}>
