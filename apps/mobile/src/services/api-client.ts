@@ -96,6 +96,16 @@ function resolveApiBaseUrl(): string {
 export const API_BASE_URL = resolveApiBaseUrl();
 
 export function getApiOrigin(): string {
+  const raw =
+    (Constants.expoConfig?.extra?.apiUrl as string | undefined) ?? 'http://localhost:4000/api/v1';
+  if (
+    typeof globalThis.location !== 'undefined' &&
+    (globalThis.location.hostname === 'localhost' || globalThis.location.hostname === '127.0.0.1')
+  ) {
+    const portMatch = raw.match(/^https?:\/\/(?:localhost|127\.0\.0\.1):(\d+)/i);
+    const apiPort = portMatch ? portMatch[1] : '4000';
+    return `${globalThis.location.protocol}//${globalThis.location.hostname}:${apiPort}`;
+  }
   return API_BASE_URL.replace(/\/api\/v1\/?$/, '');
 }
 
