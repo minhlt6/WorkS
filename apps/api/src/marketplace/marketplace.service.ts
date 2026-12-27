@@ -60,6 +60,7 @@ import type {
   MaritimeJobDetailDto,
   MaritimeJobListingDto,
   MarketplaceStatsDto,
+  PublicCompanyProfileDto,
   PublishJobWizardInput,
   QuotaLedgerDto,
   RecruitmentAnalyticsDto,
@@ -295,7 +296,7 @@ export class MarketplaceService {
           this.cache!.get('talents:v'),
         ])
       : [null, null, null];
-    const cacheKey = `marketplace:stats:v${jobsV ?? '1'}:${compV ?? '1'}:${talV ?? '1'}`;
+    const cacheKey = `marketplace:stats:v${jobsV ?? '0'}:${compV ?? '0'}:${talV ?? '0'}`;
     if (cacheOn) {
       const cached = await this.cache!.getJson<MarketplaceStatsDto>(cacheKey);
       if (cached) return cached;
@@ -373,7 +374,7 @@ export class MarketplaceService {
         this.cache.get('jobs:v'),
         this.cache.get('companies:v'),
       ]);
-      searchCacheKey = `marketplace:jobs:v${jobsV ?? '1'}:${compV ?? '1'}:${JSON.stringify(filters)}`;
+      searchCacheKey = `marketplace:jobs:v${jobsV ?? '0'}:${compV ?? '0'}:${JSON.stringify(filters)}`;
       const cached = await this.cache.getJson<JobSearchResponseDto>(searchCacheKey);
       if (cached) {
         return cached;
@@ -686,6 +687,104 @@ export class MarketplaceService {
       ...mainJob,
       similarJobs,
     };
+  }
+
+  async getPublicCompanyProfile(
+    companyId: string,
+    user?: JwtUserPayload,
+  ): Promise<PublicCompanyProfileDto> {
+    if (!isValidUuid(companyId)) {
+      throw new NotFoundException('Không tìm thấy doanh nghiệp hàng hải này');
+    }
+
+    const isLoggedIn = Boolean(user?.sub);
+    let cacheKey: string | null = null;
+
+    if (this.cache?.isQueryCacheEnabled()) {
+      const [compV, jobsV] = await Promise.all([
+        this.cache.get('companies:v'),
+        this.cache.get('jobs:v'),
+      ]);
+      cacheKey = `marketplace:company:${companyId}:v${compV ?? '0'}:${jobsV ?? '0'}:${isLoggedIn ? 'auth' : 'guest'}`;
+      const cached = await this.cache.getJson<PublicCompanyProfileDto>(cacheKey);
+      if (cached) {
+        return cached;
+      }
+    }
+
+    const [companyRows, fleetRows, activeJobRows] = await Promise.all([
+      this.db.select().from(companies).where(eq(companies.id, companyId)).limit(1),
+      this.db
+        .select({
+          vesselTypeCode: vessels.vesselTypeCode,
+          total: count(),
+        })
+        .from(vessels)
+        .where(eq(vessels.companyId, companyId))
+        .groupBy(vessels.vesselTypeCode),
+      this.db
+        .select({
+          job: jobPosts,
+          company: companies,
+          vessel: vessels,
+        })
+        .from(jobPosts)
+        .innerJoin(companies, eq(jobPosts.companyId, companies.id))
+        .leftJoin(vessels, eq(jobPosts.vesselId, vessels.id))
+        .where(and(eq(jobPosts.companyId, companyId), eq(jobPosts.status, 'ACTIVE')))
+        .orderBy(desc(jobPosts.isUrgent), desc(jobPosts.createdAt))
+        .limit(30),
+    ]);
+
+    const companyRow = companyRows[0];
+    if (
+      !companyRow ||
+      companyRow.verifyStatus === 'REJECTED' ||
+      (companyRow.verifyStatus !== 'VERIFIED' && activeJobRows.length === 0)
+    ) {
+      throw new NotFoundException('Không tìm thấy doanh nghiệp hàng hải này');
+    }
+
+    const rawActiveJobs = await this.hydrateJobsFromRows(activeJobRows, true);
+    const activeJobs = isLoggedIn
+      ? rawActiveJobs
+      : rawActiveJobs.map((j) => ({
+          ...j,
+          company: {
+            ...j.company,
+            contactZalo: undefined,
+          },
+        }));
+
+    const managedVesselCount = fleetRows.reduce((sum, r) => sum + Number(r.total ?? 0), 0);
+    const baseSummary = this.mapCompanyRowToDto(companyRow, managedVesselCount);
+    const fleetByVesselType = fleetRows.map((r) => ({
+      vesselTypeCode: r.vesselTypeCode,
+      count: Number(r.total ?? 0),
+    }));
+
+    const profile: PublicCompanyProfileDto = {
+      ...baseSummary,
+      contactZalo: isLoggedIn ? baseSummary.contactZalo : undefined,
+      address: companyRow.address ?? null,
+      memberSince:
+        companyRow.createdAt instanceof Date
+          ? companyRow.createdAt.toISOString()
+          : String(companyRow.createdAt),
+      activeJobsCount: activeJobs.length,
+      fleetByVesselType,
+      contactPhone: isLoggedIn
+        ? (companyRow.contactPhone ?? companyRow.contactZalo ?? null)
+        : null,
+      contactEmail: isLoggedIn ? (companyRow.contactEmail ?? null) : null,
+      activeJobs,
+    };
+
+    if (cacheKey && this.cache?.isQueryCacheEnabled()) {
+      await this.cache.setJson(cacheKey, profile, 60);
+    }
+
+    return profile;
   }
 
   private buildMultilingualSearchPredicate(qRaw: string): SQL {
@@ -1128,6 +1227,9 @@ export class MarketplaceService {
           : {}),
         ...(input.contactZalo !== undefined ? { contactZalo: input.contactZalo } : {}),
         ...(input.address !== undefined ? { address: input.address } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.websiteUrl !== undefined ? { websiteUrl: input.websiteUrl } : {}),
+        ...(input.foundedYear !== undefined ? { foundedYear: input.foundedYear } : {}),
         ...(input.licensePrivateFileKey !== undefined
           ? { licensePrivateFileKey: input.licensePrivateFileKey }
           : {}),
@@ -5311,6 +5413,9 @@ export class MarketplaceService {
       logoPublicUrl: c.logoPublicUrl ?? null,
       kycRejectionReason: c.kycRejectionReason ?? null,
       reviewCount: c.reviewCount ?? 0,
+      description: c.description ?? null,
+      websiteUrl: c.websiteUrl ?? null,
+      foundedYear: c.foundedYear ?? null,
     };
   }
 

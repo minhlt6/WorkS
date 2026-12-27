@@ -23,6 +23,10 @@ export const INITIAL_COMPANIES: CompanySummaryDto[] = [
     rating: 4.8,
     contactPhoneMasked: '0902 ••• 889',
     contactZalo: '0902000889',
+    description:
+      'Chủ tàu vận tải biển hàng đầu tại Hải Phòng, khai thác đội tàu hàng rời tuyến Đông Bắc Á và tàu ven biển VR-SB với chính sách lương USD đúng hạn và Wi-Fi Starlink miễn phí.',
+    websiteUrl: 'https://donghaishipping.vn',
+    foundedYear: 2008,
   },
   {
     id: 'comp-pacific-manning',
@@ -36,6 +40,10 @@ export const INITIAL_COMPANIES: CompanySummaryDto[] = [
     rating: 4.9,
     contactPhoneMasked: '0918 ••• 456',
     contactZalo: '0918000456',
+    description:
+      'Đơn vị cung ứng thuyền viên quốc tế chuẩn MLC 2006 tại TP.HCM, đối tác tuyển dụng trực tiếp cho các đội tàu hóa chất và container khu vực Châu Á - Thái Bình Dương.',
+    websiteUrl: 'https://pacificmanning.vn',
+    foundedYear: 2012,
   },
   {
     id: 'comp-eastern-star-sg',
@@ -49,6 +57,10 @@ export const INITIAL_COMPANIES: CompanySummaryDto[] = [
     rating: 4.9,
     contactPhoneMasked: '+65 6812 ••• 4',
     contactZalo: '+65 6812 9044',
+    description:
+      'Công ty quản lý tàu quốc tế trụ sở tại Singapore và văn phòng đại diện Tokyo, vận hành đội tàu dầu Aframax, tàu chở khí LPG và tàu hàng rời Capesize.',
+    websiteUrl: 'https://easternstar-ship.sg',
+    foundedYear: 2005,
   },
   {
     id: 'comp-nordic-offshore',
@@ -62,6 +74,10 @@ export const INITIAL_COMPANIES: CompanySummaryDto[] = [
     rating: 4.8,
     contactPhoneMasked: '+47 5180 ••• 9',
     contactZalo: '+47 5180 7729',
+    description:
+      'Chuyên gia tuyển dụng sĩ quan và thuyền viên cho đội tàu LNG thế hệ mới, tàu Container Dual-Fuel Bắc Âu và tàu dịch vụ ngoài khơi DP2 tại Biển Bắc.',
+    websiteUrl: 'https://nordic-crewing.no',
+    foundedYear: 2010,
   },
   {
     id: 'comp-vietpetro-offshore',
@@ -75,6 +91,10 @@ export const INITIAL_COMPANIES: CompanySummaryDto[] = [
     rating: 4.7,
     contactPhoneMasked: '0933 ••• 712',
     contactZalo: '0933000712',
+    description:
+      'Đội tàu dịch vụ dầu khí ngoài khơi AHTS DP2 và tàu dầu sản phẩm hoạt động tại thềm lục địa phía Nam và khu vực Đông Nam Á.',
+    websiteUrl: 'https://vietpetrofleet.vn',
+    foundedYear: 2011,
   },
   {
     id: 'comp-namviet-coastal',
@@ -87,6 +107,10 @@ export const INITIAL_COMPANIES: CompanySummaryDto[] = [
     managedVesselCount: 4,
     rating: 4.4,
     contactPhoneMasked: '0989 ••• 321',
+    description:
+      'Doanh nghiệp vận tải hàng tổng hợp và hàng rời tuyến ven biển VR-SB nội địa từ Hải Phòng đi các cảng miền Trung và miền Nam.',
+    websiteUrl: 'https://namvietshipping.vn',
+    foundedYear: 2016,
   },
 ];
 

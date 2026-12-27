@@ -1281,6 +1281,9 @@ export class AdminService {
       logoPublicUrl: c.logoPublicUrl ?? null,
       kycRejectionReason: c.kycRejectionReason ?? null,
       reviewCount: c.reviewCount ?? 0,
+      description: c.description ?? null,
+      websiteUrl: c.websiteUrl ?? null,
+      foundedYear: c.foundedYear ?? null,
     };
   }
 

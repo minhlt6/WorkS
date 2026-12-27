@@ -1,12 +1,14 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { router } from 'expo-router';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CERTIFICATE_TYPES,
   evaluateCertificateExpiry,
   formatHiringConfirmationFreshnessVi,
   formatJoiningCountdown,
   formatMaritimeSalary,
+  getApplicationStageLabel,
   getCertificateName,
   getCountryName,
   getCrewNationalityLabel,
@@ -23,6 +25,7 @@ import {
 } from '@crewlink/maritime-constants';
 import type { JobApplicationDto, MaritimeJobListingDto } from '@crewlink/shared-types';
 import { useM5Copy } from '../../constants/m5-i18n';
+import { api } from '../../services/api-client';
 import { useAuthStore } from '../../store/auth.store';
 import { useI18n } from '../../store/language.store';
 import { useNetworkModeStore } from '../../store/network-mode.store';
@@ -40,9 +43,11 @@ import {
   Row,
   space,
   T,
+  Tap,
   useScreenSize,
   useTheme,
 } from '../../ui';
+import { CompanyInfoCard } from '../company/CompanyInfoCard';
 import { MlcReportDialog, ReviewsListDialog } from '../trust/TrustDialogs';
 import { FamilyVoyageCardDialog } from '../voyage/FamilyVoyageCardDialog';
 import { VesselSafetyLookupBox } from '../voyage/VesselSafetyLookupBox';
@@ -54,13 +59,22 @@ export function JobDetail({
   job,
   match = null,
   style,
+  autoOpenApply = false,
+  onAutoOpenApplyConsumed,
+  applyRequestedAt,
+  onSubmitted,
 }: {
   job: MaritimeJobListingDto;
   match?: QualificationMatchResult | null;
   style?: StyleProp<ViewStyle>;
+  autoOpenApply?: boolean;
+  onAutoOpenApplyConsumed?: () => void;
+  applyRequestedAt?: number;
+  onSubmitted?: (app: JobApplicationDto) => void;
 }) {
   const { compact } = useScreenSize();
   const { color } = useTheme();
+  const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const role = user?.role;
   const isSaved = useSeafarerStore((s) => s.savedJobIds.includes(job.id));
@@ -80,6 +94,57 @@ export function JobDetail({
   const [familyCardOpen, setFamilyCardOpen] = useState(false);
 
   const isSeafarer = role === 'SEAFARER';
+  const applicationsQuery = useQuery({
+    queryKey: ['marketplace-applications', user?.id],
+    queryFn: () => api.applications.listApplications(),
+    enabled: isSeafarer,
+  });
+
+  const activeApplication =
+    submitted ??
+    applicationsQuery.data?.find((a) => a.jobId === job.id && a.stage !== 'WITHDRAWN') ??
+    null;
+
+  const consumedAutoOpenRef = useRef(false);
+
+  useEffect(() => {
+    consumedAutoOpenRef.current = false;
+  }, [job.id]);
+
+  useEffect(() => {
+    if (!autoOpenApply) {
+      consumedAutoOpenRef.current = false;
+    }
+  }, [autoOpenApply]);
+
+  useEffect(() => {
+    if (
+      !autoOpenApply ||
+      consumedAutoOpenRef.current ||
+      !isSeafarer ||
+      applicationsQuery.isPending
+    ) {
+      return;
+    }
+    consumedAutoOpenRef.current = true;
+    if (!activeApplication) {
+      setApplying(true);
+    }
+    onAutoOpenApplyConsumed?.();
+  }, [
+    autoOpenApply,
+    isSeafarer,
+    applicationsQuery.isPending,
+    activeApplication,
+    onAutoOpenApplyConsumed,
+  ]);
+
+  useEffect(() => {
+    if (!applyRequestedAt) return;
+    if (isSeafarer && !activeApplication) {
+      setApplying(true);
+    }
+  }, [applyRequestedAt, isSeafarer, activeApplication]);
   const loc = localizeJobContent(job, language);
   const joining = formatJoiningCountdown(job.estimatedSignOnDate, language);
   const v = job.vessel;
@@ -182,7 +247,17 @@ export function JobDetail({
         </Row>
         <T variant="h1">{loc.title}</T>
         <Row wrap gap={6}>
-          <T tone="inkSoft">{`${loc.companyName}, ${loc.companyLocation}`}</T>
+          <Tap
+            onPress={() => router.push(`/companies/${job.company.id}` as never)}
+            style={({ hovered }) => ({
+              flexShrink: 1,
+              minWidth: 0,
+              maxWidth: '100%',
+              opacity: hovered ? 0.8 : 1,
+            })}
+          >
+            <T tone="primary" weight={600}>{`${loc.companyName}, ${loc.companyLocation}`}</T>
+          </Tap>
           {job.company.verifyStatus === 'VERIFIED' && (
             <Row gap={4}>
               <Icon name="check-circle" size={14} tone="ok" />
@@ -234,27 +309,31 @@ export function JobDetail({
         />
       </Row>
 
+      <CompanyInfoCard company={job.company} onOpenReviews={() => setReviewsOpen(true)} />
+
       <Row wrap gap={space.sm}>
         {!role && (
           <Button
             full={compact}
-            size={compact ? 'md' : 'lg'}
-            label={`${dict.header.login} • ${clean(t.applyPrimaryBtn)}`}
-            onPress={() => router.push('/login')}
+            size="lg"
+            label={isVi ? 'Đăng nhập để nộp hồ sơ' : 'Sign in to apply'}
+            onPress={() =>
+              router.push(`/login?redirect=${encodeURIComponent(`/jobs/${job.id}?apply=1`)}` as never)
+            }
           />
         )}
-        {isSeafarer && (
+        {isSeafarer && !activeApplication && (
           <Button
             full={compact}
-            size={compact ? 'md' : 'lg'}
-            label={clean(submitted ? t.reapplyPrimaryBtn : t.applyPrimaryBtn)}
+            size="lg"
+            label={isVi ? 'Nộp hồ sơ' : 'Apply now'}
             onPress={() => setApplying(true)}
           />
         )}
         {isSeafarer && (
           <Button
             kind="secondary"
-            size={compact ? 'md' : 'lg'}
+            size="sm"
             icon="bookmark"
             label={clean(isSaved ? t.savedBtn : t.saveJobBtn)}
             onPress={() => toggleSavedJob(job.id)}
@@ -263,7 +342,7 @@ export function JobDetail({
         <Button
           testID="job-detail-share-zalo-btn"
           kind="secondary"
-          size={compact ? 'md' : 'lg'}
+          size="sm"
           icon="share-2"
           label={isVi ? 'Gửi anh em (Zalo)' : 'Share Card'}
           onPress={() => setShareOpen(true)}
@@ -271,7 +350,7 @@ export function JobDetail({
         <Button
           testID="job-detail-family-card-btn"
           kind="secondary"
-          size={compact ? 'md' : 'lg'}
+          size="sm"
           icon="home"
           label={isVi ? 'Gửi thông tin chuyến cho gia đình' : 'Family Voyage Card'}
           onPress={() => setFamilyCardOpen(true)}
@@ -279,7 +358,7 @@ export function JobDetail({
         {role && (
           <Button
             kind="secondary"
-            size={compact ? 'md' : 'lg'}
+            size="sm"
             icon="phone"
             label={t.contactCrewingBtn}
             onPress={() => setShowContact((x) => !x)}
@@ -287,7 +366,7 @@ export function JobDetail({
         )}
         <Button
           kind="ghost"
-          size={compact ? 'md' : 'lg'}
+          size="sm"
           icon="star"
           label={`${m5('reviewsTitle')} (${job.company.rating.toFixed(1)} ★)`}
           onPress={() => setReviewsOpen(true)}
@@ -295,7 +374,7 @@ export function JobDetail({
         {role && (
           <Button
             kind="ghost"
-            size={compact ? 'md' : 'lg'}
+            size="sm"
             icon="flag"
             label={life.reportMlcBtn}
             onPress={() => setReportingMlc(true)}
@@ -307,14 +386,23 @@ export function JobDetail({
         <SubmissionTraceBar step={submissionTrace.step} errorVi={submissionTrace.errorVi} />
       )}
 
-      {isSeafarer && submitted && (
-        <Notice tone="ok" title={fmt(clean(t.applySuccessTitle), { score: submitted.matchScore })}>
-          <T variant="small">{fmt(t.applySuccessSub, { company: loc.companyName })}</T>
+      {isSeafarer && activeApplication && (
+        <Notice
+          tone="ok"
+          title={
+            submitted
+              ? `${isVi ? 'Đã nộp hồ sơ · Trạng thái' : 'Applied · Status'}: ${getApplicationStageLabel(activeApplication.stage, language)} (${fmt(clean(t.applySuccessTitle), { score: activeApplication.matchScore })})`
+              : `${isVi ? 'Đã nộp hồ sơ · Trạng thái' : 'Applied · Status'}: ${getApplicationStageLabel(activeApplication.stage, language)}`
+          }
+        >
+          {submitted ? (
+            <T variant="small">{fmt(t.applySuccessSub, { company: loc.companyName })}</T>
+          ) : null}
           <Button
-            kind="ghost"
+            kind="secondary"
             size="sm"
-            style={{ alignSelf: 'flex-start', marginLeft: -12 }}
-            label={clean(t.trackApplicationLink)}
+            style={{ alignSelf: 'flex-start', marginTop: 4 }}
+            label={isVi ? 'Xem tiến trình' : 'Track progress'}
             onPress={() => router.push('/my-jobs' as never)}
           />
         </Notice>
@@ -403,6 +491,16 @@ export function JobDetail({
           onSubmitted={(app) => {
             setSubmitted(app);
             setApplying(false);
+            if (user?.id) {
+              queryClient.setQueryData<JobApplicationDto[]>(
+                ['marketplace-applications', user.id],
+                (prev) =>
+                  prev
+                    ? [app, ...prev.filter((a) => a.id !== app.id && a.jobId !== app.jobId)]
+                    : [app],
+              );
+            }
+            onSubmitted?.(app);
           }}
         />
       )}

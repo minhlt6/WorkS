@@ -1,16 +1,22 @@
 import { useState } from 'react';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { getLifecycleDictionary } from '@crewlink/maritime-constants';
 import { LoginSchema } from '@crewlink/shared-types';
 import { AuthFrame } from '../../src/features/shell/AuthFrame';
-import { getRoleLandingRoute, GuestOnly } from '../../src/features/shell/guards';
+import {
+  getRoleLandingRoute,
+  GuestOnly,
+  sanitizeInternalRedirect,
+} from '../../src/features/shell/guards';
 import { PasswordInput } from '../../src/features/shell/PasswordInput';
 import { useAuthStore } from '../../src/store/auth.store';
 import { useI18n } from '../../src/store/language.store';
 import { Button, Field, Input, Notice, Row, space, T } from '../../src/ui';
 
 export default function LoginScreen() {
+  const { redirect } = useLocalSearchParams<{ redirect?: string | string[] }>();
+  const safeRedirect = sanitizeInternalRedirect(redirect);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -29,14 +35,16 @@ export default function LoginScreen() {
     setError(null);
     try {
       const user = await login(parsed.data);
-      router.replace(getRoleLandingRoute(user.role) as never);
+      const target =
+        user.role === 'SEAFARER' && safeRedirect ? safeRedirect : getRoleLandingRoute(user.role);
+      router.replace(target as never);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.tryAgainFallback);
     }
   };
 
   return (
-    <GuestOnly>
+    <GuestOnly redirectTo={safeRedirect}>
       <AuthFrame>
         <View style={{ gap: 4 }}>
           <T variant="h1">{t.loginHeading}</T>
@@ -85,7 +93,18 @@ export default function LoginScreen() {
         </Row>
         <Row wrap gap={4}>
           <T tone="inkMuted">{t.noAccountPrompt}</T>
-          <Button kind="ghost" size="sm" label={t.goToRegisterLink} onPress={() => router.push('/register')} />
+          <Button
+            kind="ghost"
+            size="sm"
+            label={t.goToRegisterLink}
+            onPress={() =>
+              router.push(
+                (safeRedirect
+                  ? `/register?redirect=${encodeURIComponent(safeRedirect)}`
+                  : '/register') as never,
+              )
+            }
+          />
         </Row>
         <Button full size="lg" loading={isSubmitting} label={t.loginSubmit} onPress={() => void submit()} />
       </AuthFrame>

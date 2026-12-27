@@ -142,6 +142,12 @@ export class MarketplaceController {
     });
   }
 
+  @Get('companies/:id')
+  @UseGuards(OptionalJwtAuthGuard)
+  getPublicCompany(@Param('id') id: string, @CurrentUser() user?: JwtUserPayload) {
+    return this.marketplace.getPublicCompanyProfile(id, user);
+  }
+
   // =========================================================================
   // 2. Employer Jobs, Company Profile/KYC, Fleet, Members & Quota
   // =========================================================================

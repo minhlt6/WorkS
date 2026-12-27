@@ -26,7 +26,6 @@ import {
   SectionTitle,
   Segmented,
   space,
-  T,
   useCopy,
 } from '../../ui';
 
@@ -34,6 +33,7 @@ export function CompanyKyc() {
   const userId = useAuthStore((s) => s.user?.id);
   const queryClient = useQueryClient();
   const { language, dict, fmt } = useI18n();
+  const isVi = language === 'vi';
   const life = getLifecycleDictionary(language).employerExtended;
   const m5 = useM5Copy();
   const c = useCopy();
@@ -51,6 +51,9 @@ export function CompanyKyc() {
   const [contactZalo, setContactZalo] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [address, setAddress] = useState('');
+  const [description, setDescription] = useState('');
+  const [websiteUrl, setWebsiteUrl] = useState('');
+  const [foundedYear, setFoundedYear] = useState('');
   const [licensePrivateFileKey, setLicensePrivateFileKey] = useState<string | null>(null);
   const [logoPublicUrl, setLogoPublicUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState<'LOGO' | 'KYC' | null>(null);
@@ -67,13 +70,72 @@ export function CompanyKyc() {
     setContactZalo(co.contactZalo ?? '');
     setContactEmail(co.contactEmail ?? '');
     setAddress(co.address ?? '');
+    setDescription(co.description ?? '');
+    setWebsiteUrl(co.websiteUrl ?? '');
+    setFoundedYear(co.foundedYear != null ? String(co.foundedYear) : '');
     setLicensePrivateFileKey(co.licensePrivateFileKey ?? null);
     setLogoPublicUrl(co.logoPublicUrl ?? null);
   }, [companyQuery.data]);
 
   const saveMutation = useMutation({
-    mutationFn: () =>
-      api.employer.updateCompany({
+    onMutate: () => {
+      setFeedback(null);
+    },
+    mutationFn: async () => {
+      const trimmedDesc = description.trim();
+      const trimmedUrl = websiteUrl.trim();
+      const trimmedYear = foundedYear.trim();
+
+      if (trimmedDesc.length > 1000) {
+        throw new Error(
+          isVi
+            ? 'Giới thiệu công ty tối đa 1.000 ký tự'
+            : 'Company description must be at most 1,000 characters',
+        );
+      }
+
+      if (trimmedUrl) {
+        if (!/^https?:\/\//i.test(trimmedUrl)) {
+          throw new Error(
+            isVi
+              ? 'Website phải bắt đầu bằng http:// hoặc https://'
+              : 'Website must start with http:// or https://',
+          );
+        }
+        try {
+          const parsed = new URL(trimmedUrl);
+          if (!/^https?:$/i.test(parsed.protocol)) {
+            throw new Error('invalid');
+          }
+        } catch {
+          throw new Error(
+            isVi ? 'Website không đúng định dạng URL' : 'Website URL is not valid',
+          );
+        }
+      }
+
+      let parsedYear: number | null = null;
+      if (trimmedYear) {
+        const currentYear = new Date().getFullYear();
+        if (!/^\d{4}$/.test(trimmedYear)) {
+          throw new Error(
+            isVi
+              ? `Năm thành lập phải là số nguyên 4 chữ số từ 1900 đến ${currentYear}`
+              : `Founded year must be a 4-digit integer between 1900 and ${currentYear}`,
+          );
+        }
+        const y = Number(trimmedYear);
+        if (!Number.isInteger(y) || y < 1900 || y > currentYear) {
+          throw new Error(
+            isVi
+              ? `Năm thành lập phải nằm trong khoảng 1900 đến ${currentYear}`
+              : `Founded year must be between 1900 and ${currentYear}`,
+          );
+        }
+        parsedYear = y;
+      }
+
+      return api.employer.updateCompany({
         name: name.trim(),
         companyType,
         taxCode: taxCode.trim() || null,
@@ -82,11 +144,16 @@ export function CompanyKyc() {
         contactZalo: contactZalo.trim() || null,
         contactEmail: contactEmail.trim() || null,
         address: address.trim() || null,
+        description: trimmedDesc || null,
+        websiteUrl: trimmedUrl || null,
+        foundedYear: parsedYear,
         licensePrivateFileKey,
         logoPublicUrl,
-      }),
+      });
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['employer-company', userId] });
+      void queryClient.invalidateQueries({ queryKey: ['public-company-profile'] });
       setFeedback({ tone: 'ok', text: m5('companySaved') });
     },
     onError: (err) => {
@@ -218,7 +285,42 @@ export function CompanyKyc() {
         <Field label={m5('addressLabel')} style={cell}>
           <Input value={address} onChangeText={setAddress} />
         </Field>
+        <Field label="Website" style={cell}>
+          <Input
+            autoCapitalize="none"
+            keyboardType="url"
+            value={websiteUrl}
+            onChangeText={setWebsiteUrl}
+            placeholder="https://..."
+          />
+        </Field>
+        <Field label={isVi ? 'Năm thành lập' : 'Founded year'} style={cell}>
+          <Input
+            keyboardType="number-pad"
+            maxLength={4}
+            value={foundedYear}
+            onChangeText={setFoundedYear}
+            placeholder="2008"
+          />
+        </Field>
       </Row>
+
+      <Field
+        label={isVi ? 'Giới thiệu công ty' : 'Company description'}
+        hint={`${description.length}/1000`}
+      >
+        <Input
+          multiline
+          maxLength={1000}
+          value={description}
+          onChangeText={setDescription}
+          placeholder={
+            isVi
+              ? 'Giới thiệu đội tàu, tuyến hoạt động, văn hóa tuyển dụng...'
+              : 'Describe your fleet, routes, and crewing culture...'
+          }
+        />
+      </Field>
 
       <View style={{ gap: space.md }}>
         <Row wrap gap={space.sm}>

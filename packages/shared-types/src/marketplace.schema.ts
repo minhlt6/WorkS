@@ -36,6 +36,9 @@ export interface CompanySummaryDto {
   logoPublicUrl?: string | null;
   kycRejectionReason?: string | null;
   reviewCount?: number;
+  description?: string | null;
+  websiteUrl?: string | null;
+  foundedYear?: number | null;
 }
 
 export interface CompanyFullDto extends CompanySummaryDto {
@@ -51,6 +54,16 @@ export interface CompanyFullDto extends CompanySummaryDto {
   updatedAt: string;
 }
 
+export interface PublicCompanyProfileDto extends CompanySummaryDto {
+  address: string | null;
+  memberSince: string;
+  activeJobsCount: number;
+  fleetByVesselType: Array<{ vesselTypeCode: string; count: number }>;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  activeJobs: MaritimeJobListingDto[];
+}
+
 export const CompanyProfileUpdateSchema = z.object({
   name: z.string().trim().min(2).max(200).optional(),
   companyType: CompanyTypeSchema.optional(),
@@ -62,6 +75,26 @@ export const CompanyProfileUpdateSchema = z.object({
   address: z.string().trim().max(500).nullable().optional(),
   licensePrivateFileKey: z.string().trim().max(512).nullable().optional(),
   logoPublicUrl: z.string().trim().max(512).nullable().optional(),
+  description: z.string().trim().max(1000, 'Giới thiệu công ty tối đa 1.000 ký tự').nullable().optional(),
+  websiteUrl: z
+    .string()
+    .trim()
+    .max(255, 'Website tối đa 255 ký tự')
+    .url('Website không đúng định dạng URL')
+    .refine((val) => /^https?:\/\//i.test(val), {
+      message: 'Website phải bắt đầu bằng http:// hoặc https://',
+    })
+    .nullable()
+    .optional(),
+  foundedYear: z
+    .number()
+    .int('Năm thành lập phải là số nguyên')
+    .min(1900, 'Năm thành lập phải từ 1900 trở lên')
+    .refine((val) => val <= new Date().getFullYear(), {
+      message: 'Năm thành lập không được lớn hơn năm hiện tại',
+    })
+    .nullable()
+    .optional(),
 });
 
 export type CompanyProfileUpdateInput = z.infer<typeof CompanyProfileUpdateSchema>;
@@ -351,6 +384,16 @@ export interface JobApplicationDto {
   disclosedVessel?: VesselSpecDto | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PublicCompanyProfileDto extends CompanySummaryDto {
+  address: string | null;
+  memberSince: string;
+  activeJobsCount: number;
+  fleetByVesselType: Array<{ vesselTypeCode: string; count: number }>;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  activeJobs: MaritimeJobListingDto[];
 }
 
 export const PublishJobWizardSchema = z.object({

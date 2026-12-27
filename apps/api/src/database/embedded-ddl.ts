@@ -229,6 +229,9 @@ CREATE TABLE IF NOT EXISTS companies (
   contact_phone_masked varchar(40),
   contact_zalo varchar(40),
   address text,
+  description text,
+  website_url varchar(255),
+  founded_year integer,
   verify_status verification_status NOT NULL DEFAULT 'PENDING',
   verified_by_admin_id uuid REFERENCES users(id),
   kyc_rejection_reason text,
@@ -244,6 +247,9 @@ ALTER TABLE companies ADD COLUMN IF NOT EXISTS contact_phone_masked varchar(40);
 ALTER TABLE companies ADD COLUMN IF NOT EXISTS contact_zalo varchar(40);
 ALTER TABLE companies ADD COLUMN IF NOT EXISTS kyc_rejection_reason text;
 ALTER TABLE companies ADD COLUMN IF NOT EXISTS kyc_submitted_at timestamptz;
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS description text;
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS website_url varchar(255);
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS founded_year integer;
 
 CREATE TABLE IF NOT EXISTS company_members (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

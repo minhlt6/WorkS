@@ -38,6 +38,7 @@ import type {
   PresignUploadResponseDto,
   PresignViewInput,
   PresignViewResponseDto,
+  PublicCompanyProfileDto,
   QuotaLedgerDto,
   RecruitmentAnalyticsDto,
   RegisterPushTokenInput,
@@ -436,6 +437,11 @@ export const api = {
         authenticated: true,
         body: JSON.stringify(body),
       }),
+  },
+
+  companies: {
+    getPublicProfile: (id: string) =>
+      apiRequest<PublicCompanyProfileDto>(`/companies/${id}`, { authenticated: true }),
   },
 
   employer: {

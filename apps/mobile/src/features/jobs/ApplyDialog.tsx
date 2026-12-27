@@ -12,6 +12,7 @@ import {
 } from '@crewlink/maritime-constants';
 import type { ApplyToJobInput, JobApplicationDto, MaritimeJobListingDto } from '@crewlink/shared-types';
 import { api } from '../../services/api-client';
+import { useAuthStore } from '../../store/auth.store';
 import { useI18n } from '../../store/language.store';
 import { useNetworkModeStore } from '../../store/network-mode.store';
 import { useSeafarerStore } from '../../store/seafarer.store';
@@ -45,8 +46,10 @@ export function ApplyDialog({
   onSubmitted: (app: JobApplicationDto) => void;
 }) {
   const s = useSeafarerStore();
+  const userId = useAuthStore((st) => st.user?.id);
   const queryClient = useQueryClient();
   const { language, dict, extra, cvDict, fmt } = useI18n();
+  const isVi = language === 'vi';
   const c = useCopy();
   const t = dict.jobDetail;
   const x = extra.jobDetailApply;
@@ -171,6 +174,15 @@ export function ApplyDialog({
         );
         return;
       }
+      if (userId) {
+        queryClient.setQueryData<JobApplicationDto[]>(
+          ['marketplace-applications', userId],
+          (prev) =>
+            prev
+              ? [res.app, ...prev.filter((a) => a.id !== res.app.id && a.jobId !== res.app.jobId)]
+              : [res.app],
+        );
+      }
       void queryClient.invalidateQueries({ queryKey: ['marketplace-jobs'] });
       void queryClient.invalidateQueries({ queryKey: ['marketplace-applications'] });
       onSubmitted(res.app);
@@ -245,11 +257,36 @@ export function ApplyDialog({
       }
     >
       {trace && <SubmissionTraceBar step={trace.step} errorVi={trace.errorVi} />}
+      <T variant="small" weight={600} tone="inkSoft" testID="apply-dialog-company-target">
+        {isVi
+          ? `Hồ sơ sẽ gửi tới: ${job.company.name}`
+          : `Application will be sent to: ${job.company.name}`}
+      </T>
       {queuedSuccessMsg && <Notice tone="ok">{queuedSuccessMsg}</Notice>}
       {failure && <Notice tone="danger">{failure}</Notice>}
       {completeness.scorePercent < 100 && (
         <Notice tone="sand" title={fmt(x.completenessPill, { score: completeness.scorePercent })}>
           {extra.vaultTemplates.completenessNeedMore}
+        </Notice>
+      )}
+
+      {!cv && (
+        <Notice tone="info" title={isVi ? 'Bạn chưa có CV' : 'No CV yet'}>
+          <T variant="small">
+            {isVi
+              ? 'Bạn chưa có CV — hồ sơ sẽ gửi kèm thông tin cơ bản và Ví giấy tờ'
+              : 'You have no CV yet — your application will include your basic profile and Document Vault'}
+          </T>
+          <Button
+            kind="secondary"
+            size="sm"
+            style={{ alignSelf: 'flex-start', marginTop: 4 }}
+            label={isVi ? 'Tạo CV nhanh' : 'Create CV'}
+            onPress={() => {
+              onClose();
+              router.push('/cv-builder' as never);
+            }}
+          />
         </Notice>
       )}
 

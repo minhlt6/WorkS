@@ -593,12 +593,25 @@ export async function seedDatabase(db: DrizzleDatabase): Promise<void> {
       contactPhoneMasked: c.contactPhoneMasked,
       contactZalo: c.contactZalo ?? null,
       address: c.locationVi,
+      description: c.description ?? null,
+      websiteUrl: c.websiteUrl ?? null,
+      foundedYear: c.foundedYear ?? null,
       verifyStatus: c.verifyStatus,
       verifiedByAdminId: c.verifyStatus === 'VERIFIED' ? adminId : null,
     };
   });
 
-  await db.insert(companies).values(companyRows).onConflictDoNothing();
+  await db
+    .insert(companies)
+    .values(companyRows)
+    .onConflictDoUpdate({
+      target: companies.id,
+      set: {
+        description: sql`COALESCE(${companies.description}, excluded.description)`,
+        websiteUrl: sql`COALESCE(${companies.websiteUrl}, excluded.website_url)`,
+        foundedYear: sql`COALESCE(${companies.foundedYear}, excluded.founded_year)`,
+      },
+    });
 
   const dongHaiCompanyId = companyIdMap.get('comp-donghai')!;
   await db

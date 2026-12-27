@@ -32,13 +32,59 @@ export function RoleGuard({ allow, children }: { allow: readonly UserRole[]; chi
   return allowed && isHydrated ? <>{children}</> : <Loading />;
 }
 
-export function GuestOnly({ children }: { children: ReactNode }) {
+export function sanitizeInternalRedirect(raw?: string | string[] | null): string | null {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof value !== 'string') return null;
+  const candidate = value.trim();
+  if (!candidate) return null;
+
+  for (let i = 0; i < candidate.length; i += 1) {
+    const code = candidate.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return null;
+  }
+
+  if (
+    candidate.includes('\\') ||
+    !candidate.startsWith('/') ||
+    candidate.startsWith('//') ||
+    candidate.includes('://') ||
+    /^https?:/i.test(candidate)
+  ) {
+    return null;
+  }
+
+  const [pathPart] = candidate.split('?');
+  if (/%2f|%5c/i.test(pathPart ?? '')) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(candidate, 'https://crewlink.invalid');
+    if (parsed.origin !== 'https://crewlink.invalid') {
+      return null;
+    }
+    return candidate;
+  } catch {
+    return null;
+  }
+}
+
+export function GuestOnly({
+  children,
+  redirectTo,
+}: {
+  children: ReactNode;
+  redirectTo?: string | null;
+}) {
   const user = useAuthStore((s) => s.user);
   const isHydrated = useAuthStore((s) => s.isHydrated);
 
   useEffect(() => {
-    if (isHydrated && user) router.replace(getRoleLandingRoute(user.role) as never);
-  }, [isHydrated, user]);
+    if (!isHydrated || !user) return;
+    const target =
+      user.role === 'SEAFARER' && redirectTo ? redirectTo : getRoleLandingRoute(user.role);
+    router.replace(target as never);
+  }, [isHydrated, user, redirectTo]);
 
   return isHydrated && !user ? <>{children}</> : <Loading />;
 }

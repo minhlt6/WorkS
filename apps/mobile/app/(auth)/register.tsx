@@ -1,10 +1,14 @@
 import { useState } from 'react';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { getCompanyTypeLabel, getLifecycleDictionary } from '@crewlink/maritime-constants';
 import { RegisterSchema, type CompanyType, type PublicRegistrableRole } from '@crewlink/shared-types';
 import { AuthFrame } from '../../src/features/shell/AuthFrame';
-import { getRoleLandingRoute, GuestOnly } from '../../src/features/shell/guards';
+import {
+  getRoleLandingRoute,
+  GuestOnly,
+  sanitizeInternalRedirect,
+} from '../../src/features/shell/guards';
 import { PasswordInput } from '../../src/features/shell/PasswordInput';
 import { useAuthStore } from '../../src/store/auth.store';
 import { useI18n } from '../../src/store/language.store';
@@ -13,6 +17,8 @@ import { Button, Checkbox, Field, Input, Notice, Row, Segmented, space, T, useCo
 type FieldKey = 'fullName' | 'companyName' | 'email' | 'phone' | 'password';
 
 export default function RegisterScreen() {
+  const { redirect } = useLocalSearchParams<{ redirect?: string | string[] }>();
+  const safeRedirect = sanitizeInternalRedirect(redirect);
   const [role, setRole] = useState<PublicRegistrableRole>('SEAFARER');
   const [companyType, setCompanyType] = useState<CompanyType>('SHIPOWNER');
   const [form, setForm] = useState<Record<FieldKey, string>>({
@@ -60,14 +66,16 @@ export default function RegisterScreen() {
     setServerError(null);
     try {
       const user = await register(parsed.data);
-      router.replace(getRoleLandingRoute(user.role) as never);
+      const target =
+        user.role === 'SEAFARER' && safeRedirect ? safeRedirect : getRoleLandingRoute(user.role);
+      router.replace(target as never);
     } catch (err) {
       setServerError(err instanceof Error ? err.message : t.checkAgainFallback);
     }
   };
 
   return (
-    <GuestOnly>
+    <GuestOnly redirectTo={safeRedirect}>
       <AuthFrame>
         <T variant="h1">{t.registerHeading}</T>
         {serverError && (
@@ -177,7 +185,18 @@ export default function RegisterScreen() {
         />
         <Row wrap gap={4}>
           <T tone="inkMuted">{t.hasAccountPrompt}</T>
-          <Button kind="ghost" size="sm" label={t.goToLoginLink} onPress={() => router.push('/login')} />
+          <Button
+            kind="ghost"
+            size="sm"
+            label={t.goToLoginLink}
+            onPress={() =>
+              router.push(
+                (safeRedirect
+                  ? `/login?redirect=${encodeURIComponent(safeRedirect)}`
+                  : '/login') as never,
+              )
+            }
+          />
         </Row>
       </AuthFrame>
     </GuestOnly>
