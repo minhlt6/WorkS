@@ -1,0 +1,27 @@
+CREATE INDEX "applications_job_score_created_idx" ON "applications" USING btree ("job_id","match_score","created_at");--> statement-breakpoint
+CREATE INDEX "applications_created_idx" ON "applications" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "chat_messages_thread_read_idx" ON "chat_messages" USING btree ("thread_id","read_at");--> statement-breakpoint
+CREATE INDEX "chat_threads_company_last_msg_idx" ON "chat_threads" USING btree ("company_id","last_message_at");--> statement-breakpoint
+CREATE INDEX "chat_threads_seafarer_last_msg_idx" ON "chat_threads" USING btree ("seafarer_user_id","last_message_at");--> statement-breakpoint
+CREATE INDEX "companies_verify_status_created_idx" ON "companies" USING btree ("verify_status","created_at");--> statement-breakpoint
+CREATE INDEX "doc_grants_application_idx" ON "document_access_grants" USING btree ("application_id");--> statement-breakpoint
+CREATE INDEX "doc_audit_logs_seafarer_created_idx" ON "document_audit_logs" USING btree ("seafarer_id","created_at");--> statement-breakpoint
+CREATE INDEX "doc_audit_logs_created_idx" ON "document_audit_logs" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "job_invitations_company_status_idx" ON "job_invitations" USING btree ("company_id","status");--> statement-breakpoint
+CREATE INDEX "job_invitations_application_idx" ON "job_invitations" USING btree ("application_id");--> statement-breakpoint
+CREATE INDEX "job_offers_app_version_idx" ON "job_offers" USING btree ("application_id","version_number");--> statement-breakpoint
+CREATE INDEX "job_posts_company_status_created_idx" ON "job_posts" USING btree ("company_id","status","created_at");--> statement-breakpoint
+CREATE INDEX "job_posts_status_dept_created_idx" ON "job_posts" USING btree ("status","department","created_at");--> statement-breakpoint
+CREATE INDEX "job_posts_status_country_idx" ON "job_posts" USING btree ("status","work_country_code");--> statement-breakpoint
+CREATE INDEX "job_posts_status_sign_on_idx" ON "job_posts" USING btree ("status","estimated_sign_on_date");--> statement-breakpoint
+CREATE INDEX "job_posts_vessel_status_idx" ON "job_posts" USING btree ("vessel_id","status");--> statement-breakpoint
+CREATE INDEX "job_required_certs_job_idx" ON "job_required_certs" USING btree ("job_id");--> statement-breakpoint
+CREATE INDEX "sea_service_seafarer_signon_idx" ON "sea_service_logs" USING btree ("seafarer_id","sign_on_date");--> statement-breakpoint
+CREATE INDEX "sea_service_application_idx" ON "sea_service_logs" USING btree ("application_id");--> statement-breakpoint
+CREATE INDEX "seafarer_certs_seafarer_verify_idx" ON "seafarer_certificates" USING btree ("seafarer_id","verify_status");--> statement-breakpoint
+CREATE INDEX "seafarer_certs_verify_updated_idx" ON "seafarer_certificates" USING btree ("verify_status","updated_at");--> statement-breakpoint
+CREATE INDEX "seafarer_certs_seafarer_type_num_idx" ON "seafarer_certificates" USING btree ("seafarer_id","cert_type_code","cert_number");--> statement-breakpoint
+CREATE INDEX "seafarer_cvs_seafarer_default_updated_idx" ON "seafarer_cvs" USING btree ("seafarer_id","is_default_for_apply","updated_at");--> statement-breakpoint
+CREATE INDEX "seafarer_profiles_avail_rank_idx" ON "seafarer_profiles" USING btree ("is_available","current_rank_code");--> statement-breakpoint
+CREATE INDEX "seafarer_talents_avail_dept_updated_idx" ON "seafarer_talents" USING btree ("is_available","department","updated_at");--> statement-breakpoint
+CREATE INDEX "vessels_company_created_idx" ON "vessels" USING btree ("company_id","created_at");

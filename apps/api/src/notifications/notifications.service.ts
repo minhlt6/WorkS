@@ -23,6 +23,7 @@ import {
   isNull,
   lte,
   or,
+  sql,
 } from 'drizzle-orm';
 import * as nodemailer from 'nodemailer';
 import { DRIZZLE_DB, DrizzleDatabase } from '../database/database.module';
@@ -430,6 +431,9 @@ export class NotificationsService {
         }
 
         const now = new Date();
+        const deliveredIds: string[] = [];
+        const tokensToPrune = new Set<string>();
+
         for (const delivery of chunk) {
           checked += 1;
           const ticketId = delivery.expoTicketId;
@@ -439,16 +443,7 @@ export class NotificationsService {
           if (!receipt) continue;
 
           if (receipt.status === 'ok') {
-            await this.db
-              .update(pushDeliveries)
-              .set({
-                status: 'DELIVERED',
-                deliveredAt: now,
-                errorCode: null,
-                lastError: null,
-                updatedAt: now,
-              })
-              .where(eq(pushDeliveries.id, delivery.id));
+            deliveredIds.push(delivery.id);
             delivered += 1;
           } else if (receipt.status === 'error') {
             const errCode = receipt.details?.error ?? 'ExpoReceiptError';
@@ -466,13 +461,30 @@ export class NotificationsService {
               .where(eq(pushDeliveries.id, delivery.id));
 
             if (errCode === 'DeviceNotRegistered') {
-              const deleted = await this.db
-                .delete(pushTokens)
-                .where(eq(pushTokens.expoPushToken, delivery.expoPushToken))
-                .returning({ id: pushTokens.id });
-              prunedTokens += deleted.length;
+              tokensToPrune.add(delivery.expoPushToken);
             }
           }
+        }
+
+        if (deliveredIds.length > 0) {
+          await this.db
+            .update(pushDeliveries)
+            .set({
+              status: 'DELIVERED',
+              deliveredAt: now,
+              errorCode: null,
+              lastError: null,
+              updatedAt: now,
+            })
+            .where(inArray(pushDeliveries.id, deliveredIds));
+        }
+
+        if (tokensToPrune.size > 0) {
+          const deleted = await this.db
+            .delete(pushTokens)
+            .where(inArray(pushTokens.expoPushToken, Array.from(tokensToPrune)))
+            .returning({ id: pushTokens.id });
+          prunedTokens += deleted.length;
         }
       } catch (err) {
         this.logger.warn(
@@ -538,20 +550,23 @@ export class NotificationsService {
 
         if (res.ok) {
           if (!parsed?.data || !Array.isArray(parsed.data)) {
-            for (const item of chunk) {
-              await this.db
-                .update(pushDeliveries)
-                .set({
-                  status: 'TICKET_RECEIVED',
-                  attemptCount: item.delivery.attemptCount + 1,
-                  nextRetryAt: null,
-                  errorCode: null,
-                  lastError: null,
-                  updatedAt: referenceNow,
-                })
-                .where(eq(pushDeliveries.id, item.delivery.id));
-              succeeded += 1;
-            }
+            await this.db
+              .update(pushDeliveries)
+              .set({
+                status: 'TICKET_RECEIVED',
+                attemptCount: sql`${pushDeliveries.attemptCount} + 1`,
+                nextRetryAt: null,
+                errorCode: null,
+                lastError: null,
+                updatedAt: referenceNow,
+              })
+              .where(
+                inArray(
+                  pushDeliveries.id,
+                  chunk.map((item) => item.delivery.id),
+                ),
+              );
+            succeeded += chunk.length;
           } else {
             for (let idx = 0; idx < chunk.length; idx += 1) {
               const item = chunk[idx]!;

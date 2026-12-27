@@ -194,7 +194,9 @@ export const seafarerProfiles = pgTable('seafarer_profiles', {
   appliedTemplateId: varchar('applied_template_id', { length: 80 }),
   version: integer('version').default(1).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-});
+}, (t) => [
+  index('seafarer_profiles_avail_rank_idx').on(t.isAvailable, t.currentRankCode),
+]);
 
 export const seafarerCertificates = pgTable(
   'seafarer_certificates',
@@ -222,6 +224,9 @@ export const seafarerCertificates = pgTable(
   (t) => [
     index('seafarer_certs_seafarer_idx').on(t.seafarerId),
     index('seafarer_certs_expiry_idx').on(t.expiryDate),
+    index('seafarer_certs_seafarer_verify_idx').on(t.seafarerId, t.verifyStatus),
+    index('seafarer_certs_verify_updated_idx').on(t.verifyStatus, t.updatedAt),
+    index('seafarer_certs_seafarer_type_num_idx').on(t.seafarerId, t.certTypeCode, t.certNumber),
   ],
 );
 
@@ -241,7 +246,14 @@ export const seafarerCvs = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index('seafarer_cvs_seafarer_idx').on(t.seafarerId)],
+  (t) => [
+    index('seafarer_cvs_seafarer_idx').on(t.seafarerId),
+    index('seafarer_cvs_seafarer_default_updated_idx').on(
+      t.seafarerId,
+      t.isDefaultForApply,
+      t.updatedAt,
+    ),
+  ],
 );
 
 export const seafarerTalents = pgTable(
@@ -280,7 +292,14 @@ export const seafarerTalents = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index('seafarer_talents_available_idx').on(t.isAvailable, t.rankCode)],
+  (t) => [
+    index('seafarer_talents_available_idx').on(t.isAvailable, t.rankCode),
+    index('seafarer_talents_avail_dept_updated_idx').on(
+      t.isAvailable,
+      t.department,
+      t.updatedAt,
+    ),
+  ],
 );
 
 // 5. Phân hệ Nhà tuyển dụng (Chủ tàu / Công ty cung ứng, Đội tàu & Hạn mức B2B)
@@ -306,7 +325,9 @@ export const companies = pgTable('companies', {
   kycSubmittedAt: timestamp('kyc_submitted_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-});
+}, (t) => [
+  index('companies_verify_status_created_idx').on(t.verifyStatus, t.createdAt),
+]);
 
 export const companyMembers = pgTable(
   'company_members',
@@ -354,7 +375,9 @@ export const vessels = pgTable('vessels', {
   mainEngineMake: varchar('main_engine_make', { length: 80 }),
   buildYear: integer('build_year'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
+}, (t) => [
+  index('vessels_company_created_idx').on(t.companyId, t.createdAt),
+]);
 
 // 6. Tin Tuyển dụng, Đơn Ứng tuyển, Lịch sử đi biển & Kiểm soát Quyền truy cập Giấy tờ nhạy cảm
 export const jobPosts = pgTable(
@@ -433,17 +456,26 @@ export const jobPosts = pgTable(
     index('job_posts_rank_status_idx').on(t.rankCode, t.status),
     index('job_posts_vessel_type_idx').on(t.vesselTypeCode),
     index('job_posts_status_urgent_created_idx').on(t.status, t.isUrgent, t.createdAt),
+    index('job_posts_company_status_created_idx').on(t.companyId, t.status, t.createdAt),
+    index('job_posts_status_dept_created_idx').on(t.status, t.department, t.createdAt),
+    index('job_posts_status_country_idx').on(t.status, t.workCountryCode),
+    index('job_posts_status_sign_on_idx').on(t.status, t.estimatedSignOnDate),
+    index('job_posts_vessel_status_idx').on(t.vesselId, t.status),
   ],
 );
 
-export const jobRequiredCerts = pgTable('job_required_certs', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  jobId: uuid('job_id')
-    .notNull()
-    .references(() => jobPosts.id, { onDelete: 'cascade' }),
-  certTypeCode: varchar('cert_type_code', { length: 50 }).notNull(),
-  isMandatory: boolean('is_mandatory').default(true).notNull(),
-});
+export const jobRequiredCerts = pgTable(
+  'job_required_certs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => jobPosts.id, { onDelete: 'cascade' }),
+    certTypeCode: varchar('cert_type_code', { length: 50 }).notNull(),
+    isMandatory: boolean('is_mandatory').default(true).notNull(),
+  },
+  (t) => [index('job_required_certs_job_idx').on(t.jobId)],
+);
 
 export const seafarerSavedJobs = pgTable(
   'seafarer_saved_jobs',
@@ -507,6 +539,8 @@ export const applications = pgTable(
     index('applications_job_idx').on(t.jobId),
     index('applications_seafarer_idx').on(t.seafarerId),
     uniqueIndex('applications_job_seafarer_uidx').on(t.jobId, t.seafarerId),
+    index('applications_job_score_created_idx').on(t.jobId, t.matchScore, t.createdAt),
+    index('applications_created_idx').on(t.createdAt),
   ],
 );
 
@@ -542,7 +576,11 @@ export const seaServiceLogs = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index('sea_service_seafarer_idx').on(t.seafarerId)],
+  (t) => [
+    index('sea_service_seafarer_idx').on(t.seafarerId),
+    index('sea_service_seafarer_signon_idx').on(t.seafarerId, t.signOnDate),
+    index('sea_service_application_idx').on(t.applicationId),
+  ],
 );
 
 export const jobInvitations = pgTable(
@@ -575,6 +613,8 @@ export const jobInvitations = pgTable(
   (t) => [
     uniqueIndex('job_invitations_job_seafarer_uidx').on(t.jobId, t.seafarerUserId),
     index('job_invitations_seafarer_status_idx').on(t.seafarerUserId, t.status),
+    index('job_invitations_company_status_idx').on(t.companyId, t.status),
+    index('job_invitations_application_idx').on(t.applicationId),
   ],
 );
 
@@ -615,20 +655,30 @@ export const documentAccessGrants = pgTable(
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index('doc_grants_seafarer_company_idx').on(t.seafarerId, t.companyId)],
+  (t) => [
+    index('doc_grants_seafarer_company_idx').on(t.seafarerId, t.companyId),
+    index('doc_grants_application_idx').on(t.applicationId),
+  ],
 );
 
-export const documentAuditLogs = pgTable('document_audit_logs', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  actorUserId: uuid('actor_user_id')
-    .notNull()
-    .references(() => users.id),
-  seafarerId: uuid('seafarer_id').references(() => users.id),
-  privateFileKey: varchar('private_file_key', { length: 512 }).notNull(),
-  action: varchar('action', { length: 40 }).notNull(),
-  ipAddress: varchar('ip_address', { length: 64 }),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const documentAuditLogs = pgTable(
+  'document_audit_logs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    seafarerId: uuid('seafarer_id').references(() => users.id),
+    privateFileKey: varchar('private_file_key', { length: 512 }).notNull(),
+    action: varchar('action', { length: 40 }).notNull(),
+    ipAddress: varchar('ip_address', { length: 64 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('doc_audit_logs_seafarer_created_idx').on(t.seafarerId, t.createdAt),
+    index('doc_audit_logs_created_idx').on(t.createdAt),
+  ],
+);
 
 // 7. Giao tiếp Chat 1-1, Thông báo Đa kênh, Phỏng vấn, Offer, Đánh giá & Báo cáo MLC 2006
 export const chatThreads = pgTable(
@@ -654,6 +704,8 @@ export const chatThreads = pgTable(
   (t) => [
     index('chat_threads_company_idx').on(t.companyId),
     index('chat_threads_seafarer_idx').on(t.seafarerUserId),
+    index('chat_threads_company_last_msg_idx').on(t.companyId, t.lastMessageAt),
+    index('chat_threads_seafarer_last_msg_idx').on(t.seafarerUserId, t.lastMessageAt),
   ],
 );
 
@@ -674,7 +726,10 @@ export const chatMessages = pgTable(
     readAt: timestamp('read_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index('chat_messages_thread_created_idx').on(t.threadId, t.createdAt)],
+  (t) => [
+    index('chat_messages_thread_created_idx').on(t.threadId, t.createdAt),
+    index('chat_messages_thread_read_idx').on(t.threadId, t.readAt),
+  ],
 );
 
 export const notifications = pgTable(
@@ -834,7 +889,10 @@ export const jobOffers = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index('job_offers_application_idx').on(t.applicationId)],
+  (t) => [
+    index('job_offers_application_idx').on(t.applicationId),
+    index('job_offers_app_version_idx').on(t.applicationId, t.versionNumber),
+  ],
 );
 
 export const reviews = pgTable(

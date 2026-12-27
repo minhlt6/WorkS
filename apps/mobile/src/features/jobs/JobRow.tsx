@@ -273,23 +273,32 @@ export const JobRow = memo(function JobRow({
             {reason ? <Badge tone="primary" label={reason} /> : null}
           </Row>
 
-          <Row gap={6} style={{ flexShrink: 0 }}>
-            {onShareZalo && (
-              <Button
-                testID={`job-share-zalo-${job.id}`}
-                kind="ghost"
-                size="sm"
-                icon="share-2"
-                label={isVi ? 'Gửi anh em' : 'Share'}
-                onPress={() => onShareZalo(job)}
-              />
-            )}
+          <Row
+            gap={6}
+            style={{
+              flexShrink: 0,
+              paddingLeft: onShareZalo ? (isVi ? 96 : 74) : 0,
+            }}
+          >
             <T variant="tiny" weight={700} tone="primary">
               {m5('viewJobDetailLink')}
             </T>
           </Row>
         </Row>
       </Tap>
+
+      {onShareZalo && (
+        <View style={[styles.shareSlot, compact && { right: 56, bottom: 9 }]}>
+          <Button
+            testID={`job-share-zalo-${job.id}`}
+            kind="ghost"
+            size="sm"
+            icon="share-2"
+            label={isVi ? 'Gửi anh em' : 'Share'}
+            onPress={() => onShareZalo(job)}
+          />
+        </View>
+      )}
 
       {onToggleSave && (
         <View style={styles.save}>
@@ -334,6 +343,7 @@ function useJobRowStyles(color: ColorPalette) {
           borderColor: color.line,
         },
         save: { position: 'absolute', right: 8, top: 8 },
+        shareSlot: { position: 'absolute', right: 64, bottom: 12 },
       }),
     [color],
   );

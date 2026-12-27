@@ -14,7 +14,7 @@ import type {
   ReviewDto,
   SeaServiceLogDto,
 } from '@crewlink/shared-types';
-import { and, desc, eq, ne } from 'drizzle-orm';
+import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import type { JwtUserPayload } from '../common/decorators/current-user.decorator';
 import { DRIZZLE_DB, DrizzleDatabase } from '../database/database.module';
 import {
@@ -132,8 +132,11 @@ export class ReviewsService {
         .returning();
 
       if (targetType === 'COMPANY') {
-        const companyReviews = await tx
-          .select({ rating: reviews.rating })
+        const [agg] = await tx
+          .select({
+            reviewCount: sql<number>`count(*)::int`,
+            avgRating: sql<number>`coalesce(round(avg(${reviews.rating})::numeric, 2), 4.7)::float`,
+          })
           .from(reviews)
           .where(
             and(
@@ -142,10 +145,9 @@ export class ReviewsService {
             ),
           );
 
-        const reviewCount = companyReviews.length;
-        const sum = companyReviews.reduce((acc, r) => acc + r.rating, 0);
+        const reviewCount = Number(agg?.reviewCount ?? 0);
         const avgRating =
-          reviewCount > 0 ? Math.round((sum / reviewCount) * 100) / 100 : 4.7;
+          reviewCount > 0 && typeof agg?.avgRating === 'number' ? agg.avgRating : 4.7;
 
         await tx
           .update(companies)

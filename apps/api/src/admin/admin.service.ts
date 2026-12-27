@@ -84,6 +84,7 @@ export type MasterDataEntity = 'ranks' | 'vessel-types' | 'cert-types' | 'ports'
 @Injectable()
 export class AdminService {
   private readonly ocr: ICertificateOcrProvider;
+  private readonly rankByCode = new Map(MARITIME_RANKS.map((r) => [r.code, r]));
 
   constructor(
     @Inject(DRIZZLE_DB) private readonly db: DrizzleDatabase,
@@ -1013,7 +1014,7 @@ export class AdminService {
     });
   }
 
-  async listMlcReports(): Promise<MlcReportDto[]> {
+  async listMlcReports(onlyReportId?: string): Promise<MlcReportDto[]> {
     const rows = await this.db
       .select({
         report: mlcReports,
@@ -1025,6 +1026,7 @@ export class AdminService {
       .innerJoin(users, eq(mlcReports.reporterUserId, users.id))
       .leftJoin(jobPosts, eq(mlcReports.jobId, jobPosts.id))
       .leftJoin(companies, eq(mlcReports.companyId, companies.id))
+      .where(onlyReportId ? eq(mlcReports.id, onlyReportId) : undefined)
       .orderBy(desc(mlcReports.createdAt));
 
     return rows.map((r) => ({
@@ -1101,8 +1103,8 @@ export class AdminService {
       dataJson: { reportId, status: input.status },
     });
 
-    const all = await this.listMlcReports();
-    return all.find((r) => r.id === updated.id)!;
+    const [found] = await this.listMlcReports(updated.id);
+    return found!;
   }
 
   async getAppVersionPolicy(platform: MobilePlatform) {
@@ -1305,7 +1307,7 @@ export class AdminService {
     vessel: VesselSpecDto | null,
     requiredCertCodes: string[],
   ): MaritimeJobListingDto {
-    const rankInfo = MARITIME_RANKS.find((r) => r.code === j.rankCode);
+    const rankInfo = this.rankByCode.get(j.rankCode);
     const resolvedLoc = resolveLocationForPort(j.joiningPortCode);
     const department = (j.department || rankInfo?.department || 'DECK') as MaritimeDepartment;
     const crewNationalityMode = (j.crewNationalityMode || 'VIETNAM_CREW') as

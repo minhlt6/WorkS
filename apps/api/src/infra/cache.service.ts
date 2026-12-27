@@ -12,6 +12,8 @@ export interface RedisPingResult {
   latencyMs: number;
 }
 
+const MAX_MEMORY_CACHE_ENTRIES = 500;
+
 @Injectable()
 export class CacheService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(CacheService.name);
@@ -19,11 +21,13 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
   private client: Redis | null = null;
   private redisReady = false;
   private readonly isProd: boolean;
+  private readonly isTest: boolean;
   private readonly redisDisabled: boolean;
 
   constructor(private readonly config: ConfigService) {
     const nodeEnv = this.config.get<string>('NODE_ENV') ?? 'development';
     this.isProd = nodeEnv === 'production';
+    this.isTest = nodeEnv === 'test';
     this.redisDisabled =
       (this.config.get<string>('REDIS_DISABLED') ?? '').toLowerCase() === 'true';
   }
@@ -124,6 +128,14 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
 
   isRedisReady(): boolean {
     return this.redisReady && this.client !== null;
+  }
+
+  /**
+   * Bật bộ đệm truy vấn cho cả Redis lẫn chế độ In-Memory Fallback (development/production).
+   * Trong môi trường test không có Redis, tắt cache truy vấn để các bài test chèn thẳng SQL vào DB luôn đọc dữ liệu tức thì.
+   */
+  isQueryCacheEnabled(): boolean {
+    return this.isRedisReady() || !this.isTest;
   }
 
   getRedisClient(): Redis | null {
@@ -238,12 +250,30 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
       this.memoryFallback.delete(key);
       return null;
     }
+    // LRU touch: đưa key vừa truy cập về cuối Map để ưu tiên giữ lại
+    this.memoryFallback.delete(key);
+    this.memoryFallback.set(key, entry);
     return entry.value;
   }
 
   private setInMemory(key: string, value: string, ttlSeconds?: number): void {
-    const expiresAt =
-      ttlSeconds && ttlSeconds > 0 ? Date.now() + ttlSeconds * 1000 : null;
+    const now = Date.now();
+    const expiresAt = ttlSeconds && ttlSeconds > 0 ? now + ttlSeconds * 1000 : null;
+    if (this.memoryFallback.has(key)) {
+      this.memoryFallback.delete(key);
+    } else if (this.memoryFallback.size >= MAX_MEMORY_CACHE_ENTRIES) {
+      for (const [k, v] of this.memoryFallback) {
+        if (v.expiresAt !== null && v.expiresAt <= now) {
+          this.memoryFallback.delete(k);
+        }
+      }
+      if (this.memoryFallback.size >= MAX_MEMORY_CACHE_ENTRIES) {
+        const oldestKey = this.memoryFallback.keys().next().value;
+        if (oldestKey !== undefined) {
+          this.memoryFallback.delete(oldestKey);
+        }
+      }
+    }
     this.memoryFallback.set(key, { value, expiresAt });
   }
 }

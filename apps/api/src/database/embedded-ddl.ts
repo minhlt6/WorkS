@@ -709,6 +709,35 @@ CREATE TABLE IF NOT EXISTS app_version_policies (
   release_notes_vi text,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- M7 Performance & Foreign-Key / Composite Query Indexes
+CREATE INDEX IF NOT EXISTS seafarer_profiles_avail_rank_idx ON seafarer_profiles (is_available, current_rank_code);
+CREATE INDEX IF NOT EXISTS seafarer_certs_seafarer_verify_idx ON seafarer_certificates (seafarer_id, verify_status);
+CREATE INDEX IF NOT EXISTS seafarer_certs_verify_updated_idx ON seafarer_certificates (verify_status, updated_at);
+CREATE INDEX IF NOT EXISTS seafarer_certs_seafarer_type_num_idx ON seafarer_certificates (seafarer_id, cert_type_code, cert_number);
+CREATE INDEX IF NOT EXISTS seafarer_cvs_seafarer_default_updated_idx ON seafarer_cvs (seafarer_id, is_default_for_apply, updated_at);
+CREATE INDEX IF NOT EXISTS seafarer_talents_avail_dept_updated_idx ON seafarer_talents (is_available, department, updated_at);
+CREATE INDEX IF NOT EXISTS companies_verify_status_created_idx ON companies (verify_status, created_at);
+CREATE INDEX IF NOT EXISTS vessels_company_created_idx ON vessels (company_id, created_at);
+CREATE INDEX IF NOT EXISTS job_posts_company_status_created_idx ON job_posts (company_id, status, created_at);
+CREATE INDEX IF NOT EXISTS job_posts_status_dept_created_idx ON job_posts (status, department, created_at);
+CREATE INDEX IF NOT EXISTS job_posts_status_country_idx ON job_posts (status, work_country_code);
+CREATE INDEX IF NOT EXISTS job_posts_status_sign_on_idx ON job_posts (status, estimated_sign_on_date);
+CREATE INDEX IF NOT EXISTS job_posts_vessel_status_idx ON job_posts (vessel_id, status);
+CREATE INDEX IF NOT EXISTS job_required_certs_job_idx ON job_required_certs (job_id);
+CREATE INDEX IF NOT EXISTS applications_job_score_created_idx ON applications (job_id, match_score, created_at);
+CREATE INDEX IF NOT EXISTS applications_created_idx ON applications (created_at);
+CREATE INDEX IF NOT EXISTS sea_service_seafarer_signon_idx ON sea_service_logs (seafarer_id, sign_on_date);
+CREATE INDEX IF NOT EXISTS sea_service_application_idx ON sea_service_logs (application_id);
+CREATE INDEX IF NOT EXISTS job_invitations_company_status_idx ON job_invitations (company_id, status);
+CREATE INDEX IF NOT EXISTS job_invitations_application_idx ON job_invitations (application_id);
+CREATE INDEX IF NOT EXISTS doc_grants_application_idx ON document_access_grants (application_id);
+CREATE INDEX IF NOT EXISTS doc_audit_logs_seafarer_created_idx ON document_audit_logs (seafarer_id, created_at);
+CREATE INDEX IF NOT EXISTS doc_audit_logs_created_idx ON document_audit_logs (created_at);
+CREATE INDEX IF NOT EXISTS chat_threads_company_last_msg_idx ON chat_threads (company_id, last_message_at);
+CREATE INDEX IF NOT EXISTS chat_threads_seafarer_last_msg_idx ON chat_threads (seafarer_user_id, last_message_at);
+CREATE INDEX IF NOT EXISTS chat_messages_thread_read_idx ON chat_messages (thread_id, read_at);
+CREATE INDEX IF NOT EXISTS job_offers_app_version_idx ON job_offers (application_id, version_number);
 `;
 
 export async function ensureEmbeddedSchema(client: PGlite): Promise<void> {

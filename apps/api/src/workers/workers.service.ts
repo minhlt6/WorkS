@@ -13,7 +13,7 @@ import {
   MARITIME_RANKS,
 } from '@crewlink/maritime-constants';
 import { Queue, Worker, type ConnectionOptions } from 'bullmq';
-import { and, eq, inArray, isNotNull, lt } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lt, lte } from 'drizzle-orm';
 import { DRIZZLE_DB, DrizzleDatabase } from '../database/database.module';
 import {
   jobPosts,
@@ -225,6 +225,14 @@ export class WorkersService implements OnModuleInit, OnModuleDestroy {
   async runCertExpiryScan(
     referenceDate: Date = new Date(),
   ): Promise<{ scanned: number; alerted: number }> {
+    const refDayStart = Date.UTC(
+      referenceDate.getUTCFullYear(),
+      referenceDate.getUTCMonth(),
+      referenceDate.getUTCDate(),
+    );
+    const minDateStr = new Date(refDayStart).toISOString().slice(0, 10);
+    const maxDateStr = new Date(refDayStart + 90 * 86_400_000).toISOString().slice(0, 10);
+
     const rows = await this.db
       .select({
         id: seafarerCertificates.id,
@@ -239,15 +247,15 @@ export class WorkersService implements OnModuleInit, OnModuleDestroy {
       })
       .from(seafarerCertificates)
       .innerJoin(users, eq(seafarerCertificates.seafarerId, users.id))
-      .where(isNotNull(seafarerCertificates.expiryDate));
-
-    const refDayStart = Date.UTC(
-      referenceDate.getUTCFullYear(),
-      referenceDate.getUTCMonth(),
-      referenceDate.getUTCDate(),
-    );
+      .where(
+        and(
+          gte(seafarerCertificates.expiryDate, minDateStr),
+          lte(seafarerCertificates.expiryDate, maxDateStr),
+        ),
+      );
 
     let alerted = 0;
+    const updatedByBracket = new Map<number, string[]>();
 
     for (const cert of rows) {
       if (!cert.expiryDate) continue;
@@ -285,15 +293,25 @@ export class WorkersService implements OnModuleInit, OnModuleDestroy {
         sendEmail: true,
       });
 
-      await this.db
-        .update(seafarerCertificates)
-        .set({
-          lastExpiryAlertDays: bracket,
-          updatedAt: new Date(),
-        })
-        .where(eq(seafarerCertificates.id, cert.id));
-
+      const list = updatedByBracket.get(bracket);
+      if (list) list.push(cert.id);
+      else updatedByBracket.set(bracket, [cert.id]);
       alerted += 1;
+    }
+
+    if (updatedByBracket.size > 0) {
+      const now = new Date();
+      await Promise.all(
+        Array.from(updatedByBracket.entries()).map(([bracket, ids]) =>
+          this.db
+            .update(seafarerCertificates)
+            .set({
+              lastExpiryAlertDays: bracket,
+              updatedAt: now,
+            })
+            .where(inArray(seafarerCertificates.id, ids)),
+        ),
+      );
     }
 
     return { scanned: rows.length, alerted };

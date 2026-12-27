@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { SeafarerCvDocument } from '@crewlink/maritime-constants';
@@ -190,6 +190,8 @@ export async function initializeOfflineVault(userId?: string): Promise<void> {
   }
 
   sqliteConnection?.execSync(`
+    PRAGMA journal_mode = WAL;
+
     CREATE TABLE IF NOT EXISTS local_certificates (
       id TEXT PRIMARY KEY NOT NULL,
       user_id TEXT NOT NULL DEFAULT '',
@@ -232,6 +234,9 @@ export async function initializeOfflineVault(userId?: string): Promise<void> {
       key TEXT PRIMARY KEY NOT NULL,
       value_json TEXT NOT NULL
     );
+
+    CREATE INDEX IF NOT EXISTS local_certs_user_updated_idx ON local_certificates (user_id, updated_at DESC);
+    CREATE INDEX IF NOT EXISTS sync_outbox_user_idx ON sync_outbox (user_id);
   `);
 
   for (const alterSql of [
@@ -286,16 +291,18 @@ export async function listOfflineCertificates(userId?: string): Promise<{
     return { certs: [], pendingSyncCount: 0 };
   }
 
-  const certs = await nativeDb
-    .select()
-    .from(localCertificatesTable)
-    .where(eq(localCertificatesTable.userId, uid))
-    .orderBy(desc(localCertificatesTable.updatedAt));
-  const outbox = await nativeDb
-    .select()
-    .from(syncOutboxTable)
-    .where(eq(syncOutboxTable.userId, uid));
-  return { certs, pendingSyncCount: outbox.length };
+  const [certs, outboxCountRows] = await Promise.all([
+    nativeDb
+      .select()
+      .from(localCertificatesTable)
+      .where(eq(localCertificatesTable.userId, uid))
+      .orderBy(desc(localCertificatesTable.updatedAt)),
+    nativeDb
+      .select({ total: count() })
+      .from(syncOutboxTable)
+      .where(eq(syncOutboxTable.userId, uid)),
+  ]);
+  return { certs, pendingSyncCount: Number(outboxCountRows[0]?.total ?? 0) };
 }
 
 export async function addOfflineCertificate(

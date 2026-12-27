@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '../store/language.store';
 import { IconButton, Row, T } from './primitives';
@@ -38,13 +38,14 @@ export function Dialog({
     () =>
       StyleSheet.create({
         root: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-        scrim: { backgroundColor: isDark ? 'rgba(0,0,0,0.72)' : 'rgba(15,31,46,0.5)' },
+        scrim: { backgroundColor: isDark ? 'rgba(0,0,0,0.82)' : 'rgba(15,31,46,0.52)' },
         panel: {
           backgroundColor: color.surface,
           borderRadius: radius.lg,
           borderWidth: isDark ? 1 : 0,
           borderColor: color.line,
           overflow: 'hidden',
+          opacity: 1,
         },
         head: {
           paddingHorizontal: space.xl,
@@ -73,8 +74,15 @@ export function Dialog({
     [color, isDark],
   );
 
+  if (!visible) return null;
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={Platform.OS === 'web' ? 'none' : 'fade'}
+      onRequestClose={onClose}
+    >
       <View style={[styles.root, sheet ? { justifyContent: 'flex-end' } : { padding: space.lg }]}>
         <Pressable
           accessibilityLabel={dict.header.close}
@@ -88,6 +96,7 @@ export function Dialog({
           aria-label={title}
           style={[
             styles.panel,
+            { backgroundColor: color.surface, borderColor: color.line },
             elevation,
             sheet
               ? {

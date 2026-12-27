@@ -285,27 +285,32 @@ export class MarketplaceService {
   }
 
   private async getStats(): Promise<MarketplaceStatsDto> {
-    const [jobsV, compV, talV] = await Promise.all([
-      this.cache?.get('jobs:v') ?? Promise.resolve(null),
-      this.cache?.get('companies:v') ?? Promise.resolve(null),
-      this.cache?.get('talents:v') ?? Promise.resolve(null),
-    ]);
+    const cacheOn = Boolean(this.cache?.isQueryCacheEnabled());
+    const [jobsV, compV, talV] = cacheOn
+      ? await Promise.all([
+          this.cache!.get('jobs:v'),
+          this.cache!.get('companies:v'),
+          this.cache!.get('talents:v'),
+        ])
+      : [null, null, null];
     const cacheKey = `marketplace:stats:v${jobsV ?? '1'}:${compV ?? '1'}:${talV ?? '1'}`;
-    if (this.cache?.isRedisReady()) {
-      const cached = await this.cache.getJson<MarketplaceStatsDto>(cacheKey);
+    if (cacheOn) {
+      const cached = await this.cache!.getJson<MarketplaceStatsDto>(cacheKey);
       if (cached) return cached;
     }
 
-    const [activeJobsRows, verifiedCompanyRows, readyTalentRows] = await Promise.all([
+    const [groupedJobsRows, verifiedCompanyRows, readyTalentRows] = await Promise.all([
       this.db
         .select({
-          isUrgent: jobPosts.isUrgent,
-          crewNationalityMode: jobPosts.crewNationalityMode,
           workCountryCode: jobPosts.workCountryCode,
           joiningPortCode: jobPosts.joiningPortCode,
+          groupTotal: count(),
+          urgentTotal: sql<number>`count(*) filter (where ${jobPosts.isUrgent} = true)::int`,
+          openGlobalTotal: sql<number>`count(*) filter (where ${jobPosts.crewNationalityMode} <> 'VIETNAM_CREW')::int`,
         })
         .from(jobPosts)
-        .where(eq(jobPosts.status, 'ACTIVE')),
+        .where(eq(jobPosts.status, 'ACTIVE'))
+        .groupBy(jobPosts.workCountryCode, jobPosts.joiningPortCode),
       this.db
         .select({ total: count() })
         .from(companies)
@@ -317,19 +322,22 @@ export class MarketplaceService {
     ]);
 
     const countryCounts: Record<string, number> = {};
+    let totalActiveJobs = 0;
     let urgentJobs = 0;
     let openGlobalJobs = 0;
 
-    for (const row of activeJobsRows) {
-      if (row.isUrgent) urgentJobs += 1;
-      if (row.crewNationalityMode !== 'VIETNAM_CREW') openGlobalJobs += 1;
+    for (const row of groupedJobsRows) {
+      const grpCount = Number(row.groupTotal ?? 0);
+      totalActiveJobs += grpCount;
+      urgentJobs += Number(row.urgentTotal ?? 0);
+      openGlobalJobs += Number(row.openGlobalTotal ?? 0);
       const code =
         row.workCountryCode || resolveLocationForPort(row.joiningPortCode).country.code;
-      countryCounts[code] = (countryCounts[code] ?? 0) + 1;
+      countryCounts[code] = (countryCounts[code] ?? 0) + grpCount;
     }
 
     const stats: MarketplaceStatsDto = {
-      totalActiveJobs: activeJobsRows.length,
+      totalActiveJobs,
       urgentJobs,
       verifiedCompanies: Number(verifiedCompanyRows[0]?.total ?? 0),
       readySeafarers: Number(readyTalentRows[0]?.total ?? 0),
@@ -338,8 +346,8 @@ export class MarketplaceService {
       countryCounts,
     };
 
-    if (this.cache?.isRedisReady()) {
-      await this.cache.setJson(cacheKey, stats, 20);
+    if (cacheOn) {
+      await this.cache!.setJson(cacheKey, stats, 20);
     }
 
     return stats;
@@ -358,7 +366,7 @@ export class MarketplaceService {
     }
 
     let searchCacheKey: string | null = null;
-    if (this.cache?.isRedisReady()) {
+    if (this.cache?.isQueryCacheEnabled()) {
       const [jobsV, compV] = await Promise.all([
         this.cache.get('jobs:v'),
         this.cache.get('companies:v'),
@@ -459,8 +467,13 @@ export class MarketplaceService {
       filters.limit && filters.limit > 0 ? Math.min(Math.floor(filters.limit), 100) : 20;
 
     const orderByClauses = this.buildJobOrderBy(filters.sortBy);
+    const needsMasterRankAndVesselJoin = Boolean(qTrim);
+    const needsMasterPortJoin = Boolean(qTrim || locTrim);
+    const needsVesselJoinForCount = Boolean(
+      qTrim || (filters.dwtBand && filters.dwtBand !== 'ALL'),
+    );
 
-    const baseQuery = this.db
+    const rowsQueryBase = this.db
       .select({
         job: jobPosts,
         company: companies,
@@ -469,32 +482,48 @@ export class MarketplaceService {
       .from(jobPosts)
       .innerJoin(companies, eq(jobPosts.companyId, companies.id))
       .leftJoin(vessels, eq(jobPosts.vesselId, vessels.id))
-      .leftJoin(masterRanks, eq(jobPosts.rankCode, masterRanks.code))
-      .leftJoin(masterVesselTypes, eq(jobPosts.vesselTypeCode, masterVesselTypes.code))
-      .leftJoin(masterPorts, eq(jobPosts.joiningPortCode, masterPorts.code))
-      .where(whereClause)
-      .orderBy(...orderByClauses);
+      .$dynamic();
 
-    const [rows, totalCountRows] = await Promise.all([
-      hasPagination
-        ? baseQuery.limit(limit).offset((page - 1) * limit)
-        : baseQuery,
-      hasPagination
-        ? this.db
-            .select({ total: count() })
-            .from(jobPosts)
-            .innerJoin(companies, eq(jobPosts.companyId, companies.id))
-            .leftJoin(vessels, eq(jobPosts.vesselId, vessels.id))
-            .leftJoin(masterRanks, eq(jobPosts.rankCode, masterRanks.code))
-            .leftJoin(masterVesselTypes, eq(jobPosts.vesselTypeCode, masterVesselTypes.code))
-            .leftJoin(masterPorts, eq(jobPosts.joiningPortCode, masterPorts.code))
-            .where(whereClause)
-        : Promise.resolve(null),
+    if (needsMasterRankAndVesselJoin) {
+      rowsQueryBase
+        .leftJoin(masterRanks, eq(jobPosts.rankCode, masterRanks.code))
+        .leftJoin(masterVesselTypes, eq(jobPosts.vesselTypeCode, masterVesselTypes.code));
+    }
+    if (needsMasterPortJoin) {
+      rowsQueryBase.leftJoin(masterPorts, eq(jobPosts.joiningPortCode, masterPorts.code));
+    }
+
+    const baseQuery = rowsQueryBase.where(whereClause).orderBy(...orderByClauses);
+
+    const buildCountQuery = () => {
+      const cq = this.db
+        .select({ total: count() })
+        .from(jobPosts)
+        .innerJoin(companies, eq(jobPosts.companyId, companies.id))
+        .$dynamic();
+      if (needsVesselJoinForCount) {
+        cq.leftJoin(vessels, eq(jobPosts.vesselId, vessels.id));
+      }
+      if (needsMasterRankAndVesselJoin) {
+        cq.leftJoin(masterRanks, eq(jobPosts.rankCode, masterRanks.code)).leftJoin(
+          masterVesselTypes,
+          eq(jobPosts.vesselTypeCode, masterVesselTypes.code),
+        );
+      }
+      if (needsMasterPortJoin) {
+        cq.leftJoin(masterPorts, eq(jobPosts.joiningPortCode, masterPorts.code));
+      }
+      return cq.where(whereClause);
+    };
+
+    const [rows, totalCountRows, stats] = await Promise.all([
+      hasPagination ? baseQuery.limit(limit).offset((page - 1) * limit) : baseQuery,
+      hasPagination ? buildCountQuery() : Promise.resolve(null),
+      this.getStats(),
     ]);
 
     const items = await this.hydrateJobsFromRows(rows, true);
     const total = totalCountRows ? Number(totalCountRows[0]?.total ?? 0) : items.length;
-    const stats = await this.getStats();
 
     const response: JobSearchResponseDto = {
       items,
@@ -503,7 +532,7 @@ export class MarketplaceService {
       stats,
     };
 
-    if (searchCacheKey && this.cache?.isRedisReady()) {
+    if (searchCacheKey && this.cache?.isQueryCacheEnabled()) {
       await this.cache.setJson(searchCacheKey, response, 20);
     }
 
@@ -2234,9 +2263,11 @@ export class MarketplaceService {
     const preferredCountries = input.preferredCountries ?? ['VN', 'SG', 'JP', 'KR'];
     const now = new Date();
 
-    const [seaLogs, verifiedCerts, defaultCvRows, userRow, profileRow] = await Promise.all([
+    const [seaAgg, verifiedCerts, defaultCvRows, userRow, profileRow] = await Promise.all([
       this.db
-        .select({ monthsServed: seaServiceLogs.monthsServed })
+        .select({
+          totalMonths: sql<number>`coalesce(sum(greatest(${seaServiceLogs.monthsServed}, 0)), 0)::int`,
+        })
         .from(seaServiceLogs)
         .where(eq(seaServiceLogs.seafarerId, user.sub)),
       this.db
@@ -2269,10 +2300,7 @@ export class MarketplaceService {
         .limit(1),
     ]);
 
-    const derivedTotalSeaMonths = seaLogs.reduce(
-      (sum, row) => sum + Math.max(0, Number(row.monthsServed ?? 0)),
-      0,
-    );
+    const derivedTotalSeaMonths = Number(seaAgg[0]?.totalMonths ?? 0);
     const derivedVerifiedCertCodes = Array.from(
       new Set(verifiedCerts.map((c) => c.certTypeCode)),
     );
@@ -4513,25 +4541,25 @@ export class MarketplaceService {
         applicationId: app.id,
       });
 
-      const logs = await tx
-        .select({ monthsServed: seaServiceLogs.monthsServed })
+      const [seaAgg] = await tx
+        .select({
+          totalMonths: sql<number>`coalesce(sum(greatest(${seaServiceLogs.monthsServed}, 0)), 0)::int`,
+        })
         .from(seaServiceLogs)
         .where(eq(seaServiceLogs.seafarerId, app.seafarerId));
 
-      const totalSeaMonths = logs.reduce(
-        (sum, l) => sum + Math.max(0, Number(l.monthsServed ?? 0)),
-        0,
-      );
+      const totalSeaMonths = Number(seaAgg?.totalMonths ?? 0);
 
-      await tx
-        .update(seafarerProfiles)
-        .set({ totalSeaMonths, updatedAt: now })
-        .where(eq(seafarerProfiles.userId, app.seafarerId));
-
-      await tx
-        .update(seafarerTalents)
-        .set({ totalSeaMonths, updatedAt: now })
-        .where(eq(seafarerTalents.userId, app.seafarerId));
+      await Promise.all([
+        tx
+          .update(seafarerProfiles)
+          .set({ totalSeaMonths, updatedAt: now })
+          .where(eq(seafarerProfiles.userId, app.seafarerId)),
+        tx
+          .update(seafarerTalents)
+          .set({ totalSeaMonths, updatedAt: now })
+          .where(eq(seafarerTalents.userId, app.seafarerId)),
+      ]);
     }
   }
 

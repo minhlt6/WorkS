@@ -101,21 +101,30 @@ export class ChatService {
     throw new ForbiddenException('Vai trò hiện tại không có quyền truy cập hội thoại');
   }
 
-  async listThreads(user: JwtUserPayload): Promise<ChatThreadDto[]> {
+  async listThreads(
+    user: JwtUserPayload,
+    onlyThreadId?: string,
+  ): Promise<ChatThreadDto[]> {
     let threads: Array<typeof chatThreads.$inferSelect> = [];
 
     if (user.role === 'SEAFARER') {
+      const cond = onlyThreadId
+        ? and(eq(chatThreads.seafarerUserId, user.sub), eq(chatThreads.id, onlyThreadId))
+        : eq(chatThreads.seafarerUserId, user.sub);
       threads = await this.db
         .select()
         .from(chatThreads)
-        .where(eq(chatThreads.seafarerUserId, user.sub))
+        .where(cond)
         .orderBy(desc(chatThreads.lastMessageAt), desc(chatThreads.createdAt));
     } else if (user.role === 'EMPLOYER') {
       const companyId = await this.resolveEmployerCompanyId(user.sub);
+      const cond = onlyThreadId
+        ? and(eq(chatThreads.companyId, companyId), eq(chatThreads.id, onlyThreadId))
+        : eq(chatThreads.companyId, companyId);
       threads = await this.db
         .select()
         .from(chatThreads)
-        .where(eq(chatThreads.companyId, companyId))
+        .where(cond)
         .orderBy(desc(chatThreads.lastMessageAt), desc(chatThreads.createdAt));
     } else {
       throw new ForbiddenException('Vai trò hiện tại không có quyền truy cập hội thoại');
@@ -651,8 +660,7 @@ export class ChatService {
     user: JwtUserPayload,
     thread: typeof chatThreads.$inferSelect,
   ): Promise<ChatThreadDto> {
-    const all = await this.listThreads(user);
-    const found = all.find((t) => t.id === thread.id);
+    const [found] = await this.listThreads(user, thread.id);
     if (found) return found;
     return {
       id: thread.id,

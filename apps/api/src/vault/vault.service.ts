@@ -27,7 +27,7 @@ import type {
   VaultSyncBatchInput,
   VaultSyncResponseDto,
 } from '@crewlink/shared-types';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import * as mammoth from 'mammoth';
 import pdfParseImport from 'pdf-parse';
 import {
@@ -503,7 +503,14 @@ export class VaultService {
   // 2. Sea Services CRUD
   // =========================================================================
 
-  async listSeaServices(seafarerId: string): Promise<SeaServiceLogDto[]> {
+  async listSeaServices(
+    seafarerId: string,
+    onlyLogId?: string,
+  ): Promise<SeaServiceLogDto[]> {
+    const cond = onlyLogId
+      ? and(eq(seaServiceLogs.seafarerId, seafarerId), eq(seaServiceLogs.id, onlyLogId))
+      : eq(seaServiceLogs.seafarerId, seafarerId);
+
     const rows = await this.db
       .select({
         id: seaServiceLogs.id,
@@ -532,7 +539,7 @@ export class VaultService {
       })
       .from(seaServiceLogs)
       .leftJoin(companies, eq(seaServiceLogs.endorsedByCompanyId, companies.id))
-      .where(eq(seaServiceLogs.seafarerId, seafarerId))
+      .where(cond)
       .orderBy(desc(seaServiceLogs.signOnDate), desc(seaServiceLogs.createdAt));
 
     return rows.map((r) => this.mapSeaServiceRow(r));
@@ -574,8 +581,7 @@ export class VaultService {
     });
 
     await this.invalidateTalentsCache();
-    const list = await this.listSeaServices(seafarerId);
-    const found = list.find((s) => s.id === createdId);
+    const [found] = await this.listSeaServices(seafarerId, createdId);
     if (!found) {
       throw new NotFoundException('Không tìm thấy nhật ký đi biển vừa tạo');
     }
@@ -637,8 +643,7 @@ export class VaultService {
     });
 
     await this.invalidateTalentsCache();
-    const list = await this.listSeaServices(seafarerId);
-    const found = list.find((s) => s.id === logId);
+    const [found] = await this.listSeaServices(seafarerId, logId);
     if (!found) {
       throw new NotFoundException('Không tìm thấy nhật ký đi biển này');
     }
@@ -845,7 +850,36 @@ export class VaultService {
         }
       }
 
-      // 4b. Upsert certificates (with 3-way merge & MODIFY_DELETED conflict detection)
+      // 4b. Preload seafarer's existing certificates in 1 indexed query (eliminates N+1 lookups)
+      const activeCertInputs = input.certificates.filter((c) => !c.deleted);
+      const preloadedCertRows =
+        activeCertInputs.length > 0
+          ? await tx
+              .select()
+              .from(seafarerCertificates)
+              .where(eq(seafarerCertificates.seafarerId, seafarerId))
+          : [];
+      const certById = new Map<string, typeof seafarerCertificates.$inferSelect>();
+      const certByComposite = new Map<string, typeof seafarerCertificates.$inferSelect>();
+      const certCompKey = (tCode: string, cNum: string) => `${tCode}::${cNum}`;
+      for (const row of preloadedCertRows) {
+        certById.set(row.id, row);
+        certByComposite.set(certCompKey(row.certTypeCode, row.certNumber), row);
+      }
+      const unknownCertUuids = activeCertInputs
+        .map((c) => c.id)
+        .filter((id): id is string => Boolean(id && isValidUuid(id) && !certById.has(id)));
+      if (unknownCertUuids.length > 0) {
+        const foreignCerts = await tx
+          .select({ id: seafarerCertificates.id, seafarerId: seafarerCertificates.seafarerId })
+          .from(seafarerCertificates)
+          .where(inArray(seafarerCertificates.id, unknownCertUuids));
+        if (foreignCerts.some((r) => r.seafarerId !== seafarerId)) {
+          throw new ForbiddenException('Không có quyền cập nhật chứng chỉ của người khác');
+        }
+      }
+
+      // Upsert certificates (with 3-way merge & MODIFY_DELETED conflict detection)
       for (const item of input.certificates) {
         if (item.deleted) continue;
 
@@ -861,11 +895,7 @@ export class VaultService {
           (item.id && !isValidUuid(item.id) ? item.id.trim() : undefined);
 
         if (item.id && isValidUuid(item.id)) {
-          const [existing] = await tx
-            .select()
-            .from(seafarerCertificates)
-            .where(eq(seafarerCertificates.id, item.id))
-            .limit(1);
+          const existing = certById.get(item.id);
 
           if (existing) {
             if (existing.seafarerId !== seafarerId) {
@@ -1048,18 +1078,8 @@ export class VaultService {
           }
         }
 
-        // Idempotent match by (seafarerId, certTypeCode, certNumber)
-        const [matched] = await tx
-          .select()
-          .from(seafarerCertificates)
-          .where(
-            and(
-              eq(seafarerCertificates.seafarerId, seafarerId),
-              eq(seafarerCertificates.certTypeCode, certTypeCode),
-              eq(seafarerCertificates.certNumber, certNumber),
-            ),
-          )
-          .limit(1);
+        // Idempotent match by (seafarerId, certTypeCode, certNumber) via preloaded map
+        const matched = certByComposite.get(certCompKey(certTypeCode, certNumber));
 
         if (matched) {
           const nextFileKey =
@@ -1134,7 +1154,12 @@ export class VaultService {
               fileSizeBytes: item.fileSizeBytes ?? null,
               verifyStatus: 'PENDING',
             })
-            .returning({ id: seafarerCertificates.id });
+            .returning();
+
+          if (inserted) {
+            certById.set(inserted.id, inserted);
+            certByComposite.set(certCompKey(certTypeCode, certNumber), inserted);
+          }
 
           if (tempKey && inserted) {
             idMappings[tempKey] = inserted.id;
@@ -1236,7 +1261,65 @@ export class VaultService {
         }
       }
 
-      // 4d. Upsert sea services (with 3-way merge & MODIFY_DELETED conflict detection)
+      // 4d. Preload seafarer's existing sea service logs in 1 indexed query (eliminates N+1 lookups)
+      const activeSeaInputs = input.seaServices.filter((s) => !s.deleted);
+      const preloadedSeaRows =
+        activeSeaInputs.length > 0
+          ? await tx
+              .select({
+                id: seaServiceLogs.id,
+                seafarerId: seaServiceLogs.seafarerId,
+                vesselName: seaServiceLogs.vesselName,
+                vesselTypeCode: seaServiceLogs.vesselTypeCode,
+                imoOrVrNumber: seaServiceLogs.imoOrVrNumber,
+                flagState: seaServiceLogs.flagState,
+                dwt: seaServiceLogs.dwt,
+                grt: seaServiceLogs.grt,
+                engineKw: seaServiceLogs.engineKw,
+                mainEngineMake: seaServiceLogs.mainEngineMake,
+                rankCode: seaServiceLogs.rankCode,
+                companyName: seaServiceLogs.companyName,
+                signOnDate: seaServiceLogs.signOnDate,
+                signOffDate: seaServiceLogs.signOffDate,
+                monthsServed: seaServiceLogs.monthsServed,
+                endorsementStatus: seaServiceLogs.endorsementStatus,
+                endorsedByCompanyId: seaServiceLogs.endorsedByCompanyId,
+                endorsedByCompanyName: companies.name,
+                endorsedAt: seaServiceLogs.endorsedAt,
+                applicationId: seaServiceLogs.applicationId,
+                version: seaServiceLogs.version,
+                createdAt: seaServiceLogs.createdAt,
+                updatedAt: seaServiceLogs.updatedAt,
+              })
+              .from(seaServiceLogs)
+              .leftJoin(companies, eq(seaServiceLogs.endorsedByCompanyId, companies.id))
+              .where(eq(seaServiceLogs.seafarerId, seafarerId))
+          : [];
+      const seaById = new Map<string, (typeof preloadedSeaRows)[number]>();
+      const seaByComposite = new Map<string, (typeof preloadedSeaRows)[number]>();
+      const seaCompKey = (vName: string, rCode: string, sOn: string) =>
+        `${vName}::${rCode}::${sOn}`;
+      for (const row of preloadedSeaRows) {
+        seaById.set(row.id, row);
+        seaByComposite.set(
+          seaCompKey(row.vesselName, row.rankCode, String(row.signOnDate).slice(0, 10)),
+          row,
+        );
+      }
+      const unknownSeaUuids = activeSeaInputs
+        .map((s) => s.id)
+        .filter((id): id is string => Boolean(id && isValidUuid(id) && !seaById.has(id)));
+      if (unknownSeaUuids.length > 0) {
+        const foreignSea = await tx
+          .select({ id: seaServiceLogs.id, seafarerId: seaServiceLogs.seafarerId })
+          .from(seaServiceLogs)
+          .where(inArray(seaServiceLogs.id, unknownSeaUuids));
+        if (foreignSea.some((r) => r.seafarerId !== seafarerId)) {
+          throw new ForbiddenException('Không có quyền cập nhật nhật ký của người khác');
+        }
+      }
+
+      // Upsert sea services (with 3-way merge & MODIFY_DELETED conflict detection)
       for (const item of input.seaServices) {
         if (item.deleted) continue;
 
@@ -1251,36 +1334,7 @@ export class VaultService {
           (item.id && !isValidUuid(item.id) ? item.id.trim() : undefined);
 
         if (item.id && isValidUuid(item.id)) {
-          const [existing] = await tx
-            .select({
-              id: seaServiceLogs.id,
-              seafarerId: seaServiceLogs.seafarerId,
-              vesselName: seaServiceLogs.vesselName,
-              vesselTypeCode: seaServiceLogs.vesselTypeCode,
-              imoOrVrNumber: seaServiceLogs.imoOrVrNumber,
-              flagState: seaServiceLogs.flagState,
-              dwt: seaServiceLogs.dwt,
-              grt: seaServiceLogs.grt,
-              engineKw: seaServiceLogs.engineKw,
-              mainEngineMake: seaServiceLogs.mainEngineMake,
-              rankCode: seaServiceLogs.rankCode,
-              companyName: seaServiceLogs.companyName,
-              signOnDate: seaServiceLogs.signOnDate,
-              signOffDate: seaServiceLogs.signOffDate,
-              monthsServed: seaServiceLogs.monthsServed,
-              endorsementStatus: seaServiceLogs.endorsementStatus,
-              endorsedByCompanyId: seaServiceLogs.endorsedByCompanyId,
-              endorsedByCompanyName: companies.name,
-              endorsedAt: seaServiceLogs.endorsedAt,
-              applicationId: seaServiceLogs.applicationId,
-              version: seaServiceLogs.version,
-              createdAt: seaServiceLogs.createdAt,
-              updatedAt: seaServiceLogs.updatedAt,
-            })
-            .from(seaServiceLogs)
-            .leftJoin(companies, eq(seaServiceLogs.endorsedByCompanyId, companies.id))
-            .where(eq(seaServiceLogs.id, item.id))
-            .limit(1);
+          const existing = seaById.get(item.id);
 
           if (existing) {
             if (existing.seafarerId !== seafarerId) {
@@ -1453,18 +1507,7 @@ export class VaultService {
           }
         }
 
-        const [matched] = await tx
-          .select()
-          .from(seaServiceLogs)
-          .where(
-            and(
-              eq(seaServiceLogs.seafarerId, seafarerId),
-              eq(seaServiceLogs.vesselName, vesselName),
-              eq(seaServiceLogs.rankCode, rankCode),
-              eq(seaServiceLogs.signOnDate, signOnDate),
-            ),
-          )
-          .limit(1);
+        const matched = seaByComposite.get(seaCompKey(vesselName, rankCode, signOnDate));
 
         if (matched) {
           const matchedSignOff = matched.signOffDate
@@ -1535,7 +1578,13 @@ export class VaultService {
               monthsServed: item.monthsServed,
               endorsementStatus: 'UNVERIFIED',
             })
-            .returning({ id: seaServiceLogs.id });
+            .returning();
+
+          if (inserted) {
+            const hydratedInserted = { ...inserted, endorsedByCompanyName: null };
+            seaById.set(inserted.id, hydratedInserted);
+            seaByComposite.set(seaCompKey(vesselName, rankCode, signOnDate), hydratedInserted);
+          }
 
           if (tempKey && inserted) {
             idMappings[tempKey] = inserted.id;
@@ -1920,26 +1969,26 @@ export class VaultService {
   }
 
   async recomputeTotalSeaMonths(tx: DrizzleDatabase, seafarerId: string): Promise<number> {
-    const logs = await tx
-      .select({ monthsServed: seaServiceLogs.monthsServed })
+    const [agg] = await tx
+      .select({
+        totalMonths: sql<number>`coalesce(sum(greatest(${seaServiceLogs.monthsServed}, 0)), 0)::int`,
+      })
       .from(seaServiceLogs)
       .where(eq(seaServiceLogs.seafarerId, seafarerId));
 
-    const totalSeaMonths = logs.reduce(
-      (sum, row) => sum + Math.max(0, Number(row.monthsServed ?? 0)),
-      0,
-    );
+    const totalSeaMonths = Number(agg?.totalMonths ?? 0);
     const now = new Date();
 
-    await tx
-      .update(seafarerProfiles)
-      .set({ totalSeaMonths, updatedAt: now })
-      .where(eq(seafarerProfiles.userId, seafarerId));
-
-    await tx
-      .update(seafarerTalents)
-      .set({ totalSeaMonths, updatedAt: now })
-      .where(eq(seafarerTalents.userId, seafarerId));
+    await Promise.all([
+      tx
+        .update(seafarerProfiles)
+        .set({ totalSeaMonths, updatedAt: now })
+        .where(eq(seafarerProfiles.userId, seafarerId)),
+      tx
+        .update(seafarerTalents)
+        .set({ totalSeaMonths, updatedAt: now })
+        .where(eq(seafarerTalents.userId, seafarerId)),
+    ]);
 
     return totalSeaMonths;
   }

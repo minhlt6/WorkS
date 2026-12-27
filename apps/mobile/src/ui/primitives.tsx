@@ -44,7 +44,13 @@ export interface TProps extends TextProps {
   weight?: Weight;
 }
 
-export function T({ variant = 'body', tone = 'ink', weight, style, ...rest }: TProps) {
+function ResponsiveHeadingText({
+  variant,
+  tone,
+  weight,
+  style,
+  ...rest
+}: TProps & { variant: 'display' | 'h1' | 'h2'; tone: keyof ColorPalette }) {
   const language = useLanguageStore((s) => s.language);
   const { color } = useTheme();
   const { width } = useWindowDimensions();
@@ -65,13 +71,41 @@ export function T({ variant = 'body', tone = 'ink', weight, style, ...rest }: TP
     line = compact ? 22 : s.line;
   }
 
-  const isHeading = variant === 'display' || variant === 'h1' || variant === 'h2';
   return (
     <Text
-      accessibilityRole={isHeading ? 'header' : undefined}
+      accessibilityRole="header"
       {...rest}
       style={[
         { fontSize: size, lineHeight: line, color: color[tone] },
+        Platform.OS === 'web' && ({ overflowWrap: 'anywhere' } as TextStyle),
+        fontFor(weight ?? s.weight, language),
+        style,
+      ]}
+    />
+  );
+}
+
+export function T({ variant = 'body', tone = 'ink', weight, style, ...rest }: TProps) {
+  const language = useLanguageStore((s) => s.language);
+  const { color } = useTheme();
+  if (variant === 'display' || variant === 'h1' || variant === 'h2') {
+    return (
+      <ResponsiveHeadingText
+        variant={variant}
+        tone={tone}
+        weight={weight}
+        style={style}
+        {...rest}
+      />
+    );
+  }
+
+  const s = SCALE[variant];
+  return (
+    <Text
+      {...rest}
+      style={[
+        { fontSize: s.size, lineHeight: s.line, color: color[tone] },
         Platform.OS === 'web' && ({ overflowWrap: 'anywhere' } as TextStyle),
         fontFor(weight ?? s.weight, language),
         style,
